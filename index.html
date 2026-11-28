@@ -1,63 +1,141 @@
-html
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>世紀末格闘 - 柔の拳トキ風バスケコンボ体験</title>
-    <!-- Tailwind CSSやフォント読み込み、基本スタイルの定義は省略または要約版 [参照: index.html] -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>世紀末格闘 - 柔の拳トキ風バスケコンボ体験</title>
+<script src="https://tailwindcss.com"></script>
+<style>
+@import url('https://googleapis.com');
+body { font-family: 'Noto Sans JP', sans-serif; background: #09090b; color: #f4f4f5; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+canvas { display: block; width: 100%; max-width: 820px; height: auto; aspect-ratio: 4 / 3; background: #18181b; border-radius: 0.5rem; box-shadow: 0 0 30px rgba(59,130,246,0.25); }
+.arcade-btn { transition: transform 0.05s, filter 0.1s; box-shadow: 0 4px 0 rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.3); }
+.arcade-btn:active, .arcade-btn.pressed { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.6); filter: brightness(1.3); }
+</style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-between p-2 sm:p-4 bg-gradient-to-b from-zinc-950 via-zinc-900 to-black">
+<body class="min-h-screen flex flex-col items-center justify-between p-2 sm:p-3 bg-gradient-to-b from-zinc-950 via-zinc-900 to-black">
 
-    <!-- ヘッダー & モード切替バー -->
-    <header class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 mb-2 bg-zinc-900/90 border border-zinc-800 p-2 sm:px-4 rounded-xl shadow-lg">
-        <!-- ヒーロータイトルとモード切替ボタン群 [参照: index.html] -->
-    </header>
+<header class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 mb-2 bg-zinc-900/90 border border-zinc-800 p-2 sm:px-4 rounded-xl">
+  <div class="flex items-center gap-2">
+    <span class="px-2 py-0.5 bg-blue-600 text-white text-xs font-black rounded">ARCADE 4:3</span>
+    <h1 class="text-sm sm:text-base font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-200 to-amber-300">北斗・柔の拳 バスケコンボシミュレーター</h1>
+  </div>
+  <div class="flex flex-wrap items-center gap-1.5 text-xs">
+    <button id="btn-mode-training" class="px-2.5 py-1 rounded-lg font-bold bg-blue-600 text-white">TRAINING</button>
+    <button id="btn-mode-cpu" class="px-2.5 py-1 rounded-lg font-bold bg-zinc-800 text-zinc-300">VS CPU</button>
+    <button id="btn-inf-gauge" class="px-2.5 py-1 rounded-lg font-bold bg-emerald-700/80 text-emerald-100 border border-emerald-500/40">ゲージ無限: ON</button>
+    <button id="btn-reset" class="px-2.5 py-1 rounded-lg font-bold bg-zinc-700 text-white">リセット</button>
+  </div>
+</header>
 
-    <!-- メインゲーム画面エリア（原作準拠 4:3 比率） -->
-    <main class="w-full max-w-4xl flex flex-col items-center relative">
-        <div class="w-full flex justify-center rounded-xl overflow-hidden border-2 border-zinc-700/80 bg-black">
-            <canvas id="gameCanvas" width="960" height="720"></canvas>
-        </div>
-        <!-- アーケードコントローラーUI [参照: index.html] -->
-    </main>
+<main class="w-full max-w-4xl flex flex-col items-center">
+  <div class="w-full flex justify-center rounded-xl overflow-hidden border-2 border-zinc-700/80 bg-black">
+    <canvas id="gameCanvas" width="960" height="720"></canvas>
+  </div>
 
-    <!-- フッター：バスケコンボレシピ＆システム解説 -->
-    <footer class="w-full max-w-4xl mt-3 bg-zinc-900/80 border border-zinc-800 rounded-xl p-3 text-xs text-zinc-300">
-        <!-- バスケコンボ、ブーストキャンセル、死兆星＆一撃必殺の解説 [参照: index.html] -->
-    </footer>
+  <div class="w-full mt-2 grid grid-cols-1 md:grid-cols-12 gap-2 bg-zinc-900/90 border border-zinc-800 p-2.5 rounded-xl">
+    <div class="md:col-span-5 flex flex-col items-center justify-center bg-zinc-950/60 p-2 rounded-lg border border-zinc-800/80">
+      <div class="text-[10px] text-zinc-400 font-bold mb-1">移動 / ジャンプ / しゃがみ (WASD / 矢印)</div>
+      <div class="grid grid-cols-3 gap-1.5 w-40">
+        <div></div><button data-key="ArrowUp" class="arcade-btn h-10 bg-zinc-800 rounded-lg font-black text-base border border-zinc-600">▲</button><div></div>
+        <button data-key="ArrowLeft" class="arcade-btn h-10 bg-zinc-800 rounded-lg font-black text-base border border-zinc-600">◀</button>
+        <button data-key="ArrowDown" class="arcade-btn h-10 bg-zinc-800 rounded-lg font-black text-base border border-zinc-600">▼</button>
+        <button data-key="ArrowRight" class="arcade-btn h-10 bg-zinc-800 rounded-lg font-black text-base border border-zinc-600">▶</button>
+      </div>
+    </div>
+    <div class="md:col-span-7 flex flex-col justify-center bg-zinc-950/60 p-2 rounded-lg border border-zinc-800/80">
+      <div class="text-[10px] text-zinc-400 font-bold mb-1 text-center md:text-left">アクション (キーボード & タップ対応)</div>
+      <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+        <button data-key="KeyJ" class="arcade-btn py-2 px-1 bg-gradient-to-b from-sky-500 to-blue-700 rounded-xl flex flex-col items-center border border-sky-300/40">
+          <span class="text-xs sm:text-sm font-black">弱 (A)</span><span class="text-[9px] text-sky-100">ドリブル</span><span class="text-[8px] bg-black/40 px-1 rounded mt-0.5">[J/Z]</span>
+        </button>
+        <button data-key="KeyK" class="arcade-btn py-2 px-1 bg-gradient-to-b from-amber-500 to-orange-700 rounded-xl flex flex-col items-center border border-amber-300/40">
+          <span class="text-xs sm:text-sm font-black">強 (B)</span><span class="text-[9px] text-amber-100">掌底/打上</span><span class="text-[8px] bg-black/40 px-1 rounded mt-0.5">[K/X]</span>
+        </button>
+        <button data-key="KeyL" class="arcade-btn py-2 px-1 bg-gradient-to-b from-purple-500 to-indigo-800 rounded-xl flex flex-col items-center border border-purple-300/40">
+          <span class="text-xs sm:text-sm font-black">必殺 (C)</span><span class="text-[9px] text-purple-100">ナギ/気弾</span><span class="text-[8px] bg-black/40 px-1 rounded mt-0.5">[L/C]</span>
+        </button>
+        <button data-key="KeyU" class="arcade-btn py-2 px-1 bg-gradient-to-b from-emerald-400 to-teal-700 rounded-xl flex flex-col items-center border border-emerald-200/50">
+          <span class="text-xs sm:text-sm font-black">ブースト</span><span class="text-[9px] text-emerald-100">硬直消去</span><span class="text-[8px] bg-black/40 px-1 rounded mt-0.5">[U/Space]</span>
+        </button>
+        <button data-key="KeyI" class="arcade-btn col-span-3 sm:col-span-1 py-2 px-1 bg-gradient-to-b from-rose-500 to-red-800 rounded-xl flex flex-col items-center border border-rose-300/50">
+          <span class="text-xs sm:text-sm font-black">奥義/一撃</span><span class="text-[9px] text-rose-100">断迅/破顔</span><span class="text-[8px] bg-black/40 px-1 rounded mt-0.5">[I/V]</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</main>
 
 <script>
-/**
- * AC北斗の拳 トキ風 2D格闘ゲームエンジン（原作準拠 4:3 画面比率版）
- * - 4:3 論理解像度 (960 x 720)
- * - 原作に近いキャラクターサイズ・画面端距離・カメラ感覚へ調整
- */
 (function() {
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
 
-    // Web Audio API による簡易SEシンセサイザー [参照: index.html]
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
+  function playSound(type) {
+    try {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      if (type === 'hit_light') {
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(240, now); osc.frequency.exponentialRampToValueAtTime(70, now + 0.07);
+        gain.gain.setValueAtTime(0.28, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.07);
+        osc.start(now); osc.stop(now + 0.07);
+      } else if (type === 'hit_heavy') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(170, now); osc.frequency.exponentialRampToValueAtTime(35, now + 0.16);
+        gain.gain.setValueAtTime(0.35, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+        osc.start(now); osc.stop(now + 0.16);
+      } else if (type === 'boost') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(320, now); osc.frequency.exponentialRampToValueAtTime(980, now + 0.13);
+        gain.gain.setValueAtTime(0.25, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.13);
+        osc.start(now); osc.stop(now + 0.13);
+      } else if (type === 'wall_bounce') {
+        osc.type = 'square'; osc.frequency.setValueAtTime(115, now); osc.frequency.exponentialRampToValueAtTime(42, now + 0.13);
+        gain.gain.setValueAtTime(0.3, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.13);
+        osc.start(now); osc.stop(now + 0.13);
+      } else if (type === 'super') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(540, now); osc.frequency.exponentialRampToValueAtTime(120, now + 0.4);
+        gain.gain.setValueAtTime(0.4, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+        osc.start(now); osc.stop(now + 0.4);
+      } else if (type === 'counter') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(880, now); osc.frequency.setValueAtTime(1320, now + 0.05);
+        gain.gain.setValueAtTime(0.3, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+        osc.start(now); osc.stop(now + 0.22);
+      }
+    } catch (e) {}
+  }
 
-    function playSound(type) {
-        // 効果音（hit_light, hit_heavy, boost, wall_bounce, super, counter）の生成ロジック [参照: index.html]
-    }
+  // 原作準拠 4:3 定数 (960 x 720) & 高速バトル調整
+  const W = 960, H = 720, GROUND_Y = 610, WALL_L = 65, WALL_R = W - 65, GRAVITY = 0.78, CHAR_SCALE = 1.28;
+  const gs = { mode: 'TRAINING', inf: true, timer: 99, tFrames: 0, hitstop: 0, shakeT: 0, shakeI: 0, flash: 0, cutin: '', sub: '', fatal: false, koT: 0, fc: 0 };
+  const keys = {}, jp = {}, effects = [], projs = [], texts = [];
 
-    // ゲーム定数（原作と同じ 4:3 比率 960 x 720）
-    const STAGE_WIDTH = 960;
-    const STAGE_HEIGHT = 720;
-    const GROUND_Y = 610;
-    const WALL_LEFT = 65;
-    const WALL_RIGHT = STAGE_WIDTH - 65;
-    const GRAVITY = 0.72;
-    const CHAR_SCALE = 1.35; // 原作に近いキャラの存在感・身長比率
+  function normKey(c) {
+    if (c === 'KeyW' || c === 'ArrowUp') return 'UP';
+    if (c === 'KeyS' || c === 'ArrowDown') return 'DOWN';
+    if (c === 'KeyA' || c === 'ArrowLeft') return 'LEFT';
+    if (c === 'KeyD' || c === 'ArrowRight') return 'RIGHT';
+    if (c === 'KeyJ' || c === 'KeyZ') return 'LIGHT';
+    if (c === 'KeyK' || c === 'KeyX') return 'HEAVY';
+    if (c === 'KeyL' || c === 'KeyC') return 'SPECIAL';
+    if (c === 'KeyU' || c === 'Space') return 'BOOST';
+    if (c === 'KeyI' || c === 'KeyV') return 'SUPER';
+    return null;
+  }
 
-    // ゲーム状態管理・入力処理・Fighterクラス・当たり判定・描画関数（背景、キャラクター、飛び道具、エフェクト等）
-    // 完全なコードは参照元のHTMLファイル [index.html] をご確認ください。
-    console.log("AC北斗の拳 4:3 スケール対応版エンジンが初期化されました。");
-})();
-</script>
-</body>
-</html>
+  window.addEventListener('keydown', e => {
+    const a = normKey(e.code);
+    if (a) { if (!keys[a]) jp[a] = true; keys[a] = true; if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); }
+  });
+  window.addEventListener('keyup', e => { const a = normKey(e.code); if (a) keys[a] = false; });
+
+  document.querySelectorAll('[data-key]').forEach(b => {
+    const a = normKey(b.getAttribute('data-key'));
+    const on = e => { e.preventDefault(); b.classList.add('pressed'); if (a) { if (!keys[a]) jp[a] = true; keys[a] = true; } };
+    const off = e => { e.preventDefault(); b.classList.remove('pressed'); if (a) keys[a] = false; };
+    b.addEventListener('mousedown', on); b.addEventListener('mouseup', off); b.addEventListener('mouseleave', off);
+    b.addEventListener('touchstart', on, { passive: false }); b.addEventListener('touchend', off, { passive: false });
+  });
+
