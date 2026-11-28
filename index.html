@@ -163,15 +163,6 @@
 (function() {
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
-
-  window.onerror = function(msg, url, line) {
-    ctx.fillStyle = '#7f1d1d';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 24px sans-serif';
-    ctx.fillText('Error: ' + msg + ' (Line: ' + line + ')', 30, 60);
-  };
-
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   let audioCtx = null;
 
@@ -211,7 +202,11 @@
 
   const W = 960, H = 720, GROUND_Y = 610, WALL_L = 65, WALL_R = W - 65, GRAVITY = 0.78, CHAR_SCALE = 1.28;
   const gs = { mode: 'TRAINING', inf: true, timer: 99, tFrames: 0, hitstop: 0, shakeT: 0, shakeI: 0, flash: 0, cutin: '', sub: '', fatal: false, koT: 0, fc: 0 };
-  const keys = {}, jp = {}, effects = [], projs = [], texts = [];
+  const keys = { UP: false, DOWN: false, LEFT: false, RIGHT: false, LIGHT: false, HEAVY: false, SPECIAL: false, BOOST: false, SUPER: false };
+  const jp = { UP: false, DOWN: false, LEFT: false, RIGHT: false, LIGHT: false, HEAVY: false, SPECIAL: false, BOOST: false, SUPER: false };
+  const effects = new Array();
+  const projs = new Array();
+  const texts = new Array();
 
   function normKey(c) {
     if (c === 'KeyW' || c === 'ArrowUp') return 'UP';
@@ -229,19 +224,18 @@
   window.addEventListener('keydown', e => {
     const a = normKey(e.code);
     if (a) {
-      if (!keys[a]) jp[a] = true;
-      keys[a] = true;
+      if (!Reflect.get(keys, a)) Reflect.set(jp, a, true);
+      Reflect.set(keys, a, true);
       if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') e.preventDefault();
     }
   });
-  window.addEventListener('keyup', e => { const a = normKey(e.code); if (a) keys[a] = false; });
+  window.addEventListener('keyup', e => { const a = normKey(e.code); if (a) Reflect.set(keys, a, false); });
 
   function bindBtn(id, act) {
     const b = document.getElementById(id);
     if (!b) return;
-    const on = e => { e.preventDefault(); b.classList.add('pressed'); if (!keys[act]) jp[act] = true; keys[act] = true; };
-    const off = e => { e.preventDefault(); b.classList.remove('pressed'); keys[act] = false; };
+    const on = e => { e.preventDefault(); b.classList.add('pressed'); if (!Reflect.get(keys, act)) Reflect.set(jp, act, true); Reflect.set(keys, act, true); };
+    const off = e => { e.preventDefault(); b.classList.remove('pressed'); Reflect.set(keys, act, false); };
     b.addEventListener('mousedown', on); b.addEventListener('mouseup', off); b.addEventListener('mouseleave', off);
     b.addEventListener('touchstart', on, { passive: false }); b.addEventListener('touchend', off, { passive: false });
   }
-  bindBtn('k-up', 'UP'); bindBtn('k-down', 'DOWN'); bindBtn('k-left', 'LEFT'); bindBtn('k-right', 'RIGHT');
