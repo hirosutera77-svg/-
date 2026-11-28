@@ -107,7 +107,6 @@ canvas { display: block; width: 100%; max-width: 820px; height: auto; aspect-rat
     } catch (e) {}
   }
 
-  // 原作準拠 4:3 定数 (960 x 720) & 高速バトル調整
   const W = 960, H = 720, GROUND_Y = 610, WALL_L = 65, WALL_R = W - 65, GRAVITY = 0.78, CHAR_SCALE = 1.28;
   const gs = { mode: 'TRAINING', inf: true, timer: 99, tFrames: 0, hitstop: 0, shakeT: 0, shakeI: 0, flash: 0, cutin: '', sub: '', fatal: false, koT: 0, fc: 0 };
   const keys = {}, jp = {}, effects = [], projs = [], texts = [];
