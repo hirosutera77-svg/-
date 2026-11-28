@@ -43,29 +43,60 @@
   </div>
 </div>
 <script>
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
 const W = 960, H = 720, GY = 610, WL = 65, WR = 895, GR = 0.78, SC = 1.28;
 let mode = 'TRAINING', hitstop = 0, flash = 0, cutin = '', fc = 0;
-const k = {}, jp = {}, fx = new Array(), pj = new Array();
+let inU = false, inD = false, inL = false, inR = false;
+let jpJ = false, jpK = false, jpL = false, jpB = false, jpS = false;
+const fx = new Array();
+const pj = new Array();
 
-function setK(code, v) { if (v && !Reflect.get(k, code)) Reflect.set(jp, code, true); Reflect.set(k, code, v); }
-window.onkeydown = e => setK(e.code, true);
-window.onkeyup = e => setK(e.code, false);
-
-function bind(id, code) {
-  const el = document.getElementById(id);
-  el.ontouchstart = e => { e.preventDefault(); setK(code, true); };
-  el.ontouchend = e => { e.preventDefault(); setK(code, false); };
-  el.onmousedown = () => setK(code, true);
-  el.onmouseup = () => setK(code, false);
+function setInput(type, val) {
+  if (type === 'U') inU = val;
+  if (type === 'D') inD = val;
+  if (type === 'L') inL = val;
+  if (type === 'R') inR = val;
+  if (type === 'J' && val) jpJ = true;
+  if (type === 'K' && val) jpK = true;
+  if (type === 'L2' && val) jpL = true;
+  if (type === 'B' && val) jpB = true;
+  if (type === 'S' && val) jpS = true;
 }
-bind('bU','ArrowUp'); bind('bD','ArrowDown'); bind('bL','ArrowLeft'); bind('bR','ArrowRight');
-bind('bJ','KeyJ'); bind('bK','KeyK'); bind('bL2','KeyL'); bind('bB','KeyU'); bind('bS','KeyI');
+
+window.onkeydown = function(e) {
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') setInput('U', true);
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') setInput('D', true);
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') setInput('L', true);
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') setInput('R', true);
+  if (e.code === 'KeyJ' || e.code === 'KeyZ') setInput('J', true);
+  if (e.code === 'KeyK' || e.code === 'KeyX') setInput('K', true);
+  if (e.code === 'KeyL' || e.code === 'KeyC') setInput('L2', true);
+  if (e.code === 'KeyU' || e.code === 'Space') setInput('B', true);
+  if (e.code === 'KeyI' || e.code === 'KeyV') setInput('S', true);
+};
+window.onkeyup = function(e) {
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') setInput('U', false);
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') setInput('D', false);
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') setInput('L', false);
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') setInput('R', false);
+};
+
+function bind(id, type) {
+  const el = document.getElementById(id);
+  el.ontouchstart = function(e) { e.preventDefault(); setInput(type, true); };
+  el.ontouchend = function(e) { e.preventDefault(); setInput(type, false); };
+  el.onmousedown = function() { setInput(type, true); };
+  el.onmouseup = function() { setInput(type, false); };
+}
+bind('bU', 'U'); bind('bD', 'D'); bind('bL', 'L'); bind('bR', 'R');
+bind('bJ', 'J'); bind('bK', 'K'); bind('bL2', 'L2'); bind('bB', 'B'); bind('bS', 'S');
 
 function makeF(isP, x, f) {
-  return { isP, x, y: GY, vx: 0, vy: 0, f, hp: 10000, stars: 0, st: 'IDLE', sf: 0, atk: null, done: false, stun: 0, wb: false, combo: 0, dmg: 0, ct: 0 };
+  return { isP: isP, x: x, y: GY, vx: 0, vy: 0, f: f, hp: 10000, stars: 0, st: 'IDLE', sf: 0, atk: null, done: false, stun: 0, wb: false, combo: 0, dmg: 0, ct: 0 };
 }
-let p1 = makeF(true, 280, 1), p2 = makeF(false, 680, -1);
+let p1 = makeF(true, 280, 1);
+let p2 = makeF(false, 680, -1);
 
 document.getElementById('mBtn').onclick = function() {
   mode = mode === 'TRAINING' ? 'CPU' : 'TRAINING';
@@ -77,14 +108,12 @@ document.getElementById('rBtn').onclick = reset;
 function reset() { p1 = makeF(true, 280, 1); p2 = makeF(false, 680, -1); pj.length = 0; fx.length = 0; }
 
 function startAtk(f, t) {
-  const map = {
-    L: { st:2, ac:5, rc:6, dmg:350, stun:22, vx:4, lvy:-9.2, pvx:5.5, wb:false, star:0, rx:135, oy:-115, hv:false },
-    H: { st:5, ac:6, rc:12, dmg:860, stun:34, vx:8, lvy:-12, pvx:21, wb:true, star:1, rx:165, oy:-115, hv:true },
-    CH: { st:4, ac:6, rc:11, dmg:790, stun:36, vx:4.5, lvy:-18, pvx:8.5, wb:true, star:1, rx:155, oy:-95, hv:true },
-    S: { st:5, ac:13, rc:14, dmg:2500, stun:44, vx:25, lvy:-14.5, pvx:22, wb:true, star:2, rx:190, oy:-115, hv:true, sup:true },
-    F: { st:7, ac:12, rc:18, dmg:9999, stun:60, vx:27, lvy:-16, pvx:24, wb:false, star:0, rx:210, oy:-115, hv:true, fat:true }
-  };
-  const a = Reflect.get(map, t);
+  let a = null;
+  if (t === 'L') a = { st:2, ac:5, rc:6, dmg:350, stun:22, vx:4, lvy:-9.2, pvx:5.5, wb:false, star:0, rx:135, oy:-115, hv:false };
+  if (t === 'H') a = { st:5, ac:6, rc:12, dmg:860, stun:34, vx:8, lvy:-12, pvx:21, wb:true, star:1, rx:165, oy:-115, hv:true };
+  if (t === 'CH') a = { st:4, ac:6, rc:11, dmg:790, stun:36, vx:4.5, lvy:-18, pvx:8.5, wb:true, star:1, rx:155, oy:-95, hv:true };
+  if (t === 'S') a = { st:5, ac:13, rc:14, dmg:2500, stun:44, vx:25, lvy:-14.5, pvx:22, wb:true, star:2, rx:190, oy:-115, hv:true, sup:true };
+  if (t === 'F') a = { st:7, ac:12, rc:18, dmg:9999, stun:60, vx:27, lvy:-16, pvx:24, wb:false, star:0, rx:210, oy:-115, hv:true, fat:true };
   if (!a) return;
   if (a.fat) f.stars = 0;
   f.st = 'ATK'; f.sf = 0; f.atk = a; f.done = false; f.vx = f.f * a.vx;
@@ -110,23 +139,23 @@ function upd(f, opp) {
   if (opp.st !== 'STUN') { if (f.ct > 0 && --f.ct === 0) { f.combo = 0; f.dmg = 0; } } else f.ct = 45;
 
   if (f.isP) {
-    const dx = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0);
-    const dy = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0);
-    if ((jp.KeyU || jp.Space) && f.st !== 'STUN') {
+    const dx = (inR ? 1 : 0) - (inL ? 1 : 0);
+    const dy = (inD ? 1 : 0) - (inU ? 1 : 0);
+    if (jpB && f.st !== 'STUN') {
       f.st = 'DASH'; f.sf = 0; f.atk = null;
       const dir = dx !== 0 ? dx : f.f; f.f = dir; f.vx = dir * 24; f.vy = dy < 0 ? -12.5 : (f.y >= GY ? 0 : -2.5);
       fx.push({ x: f.x, y: f.y - 105, f: 0, max: 12, bst: true });
     }
     const can = f.st === 'IDLE' || f.st === 'WALK' || f.st === 'CROUCH' || f.st === 'JUMP' || f.st === 'DASH' || (f.st === 'ATK' && f.done);
     if (can) {
-      if (jp.KeyI || jp.KeyV) startAtk(f, f.stars >= 7 ? 'F' : 'S');
-      else if (jp.KeyL || jp.KeyC) { f.st = 'ATK'; f.sf = 0; f.atk = null; pj.push({ o: f, x: f.x + f.f * 70, y: f.y - 115, vx: f.f * 18, life: 50 }); }
-      else if (jp.KeyK || jp.KeyX) startAtk(f, (k.ArrowDown || k.KeyS) && f.y >= GY ? 'CH' : 'H');
-      else if (jp.KeyJ || jp.KeyZ) startAtk(f, 'L');
+      if (jpS) startAtk(f, f.stars >= 7 ? 'F' : 'S');
+      else if (jpL) { f.st = 'ATK'; f.sf = 0; f.atk = null; pj.push({ o: f, x: f.x + f.f * 70, y: f.y - 115, vx: f.f * 18, life: 50 }); }
+      else if (jpK) startAtk(f, inD && f.y >= GY ? 'CH' : 'H');
+      else if (jpJ) startAtk(f, 'L');
     }
     if (f.st === 'IDLE' || f.st === 'WALK' || f.st === 'CROUCH') {
-      if ((k.ArrowUp || k.KeyW) && f.y >= GY) { f.vy = -18; f.vx = dx * 9; f.st = 'JUMP'; }
-      else if (k.ArrowDown || k.KeyS) { f.st = 'CROUCH'; f.vx = 0; }
+      if (inU && f.y >= GY) { f.vy = -18; f.vx = dx * 9; f.st = 'JUMP'; }
+      else if (inD) { f.st = 'CROUCH'; f.vx = 0; }
       else if (dx !== 0) { f.st = 'WALK'; f.vx = dx * 8.6; }
       else f.st = 'IDLE';
     } else if (f.st === 'JUMP' && dx !== 0) f.vx = Math.max(-10, Math.min(10, f.vx + dx * 0.5));
@@ -160,20 +189,3 @@ function upd(f, opp) {
   }
   if (f.x < WL) { f.x = WL; if (f.st === 'STUN' && (f.wb || Math.abs(f.vx) > 8.5)) { f.vx = 8; f.vy = -10; f.wb = false; } else f.vx = 0; }
   if (f.x > WR) { f.x = WR; if (f.st === 'STUN' && (f.wb || Math.abs(f.vx) > 8.5)) { f.vx = -8; f.vy = -10; f.wb = false; } else f.vx = 0; }
-  if (f.y >= GY && (f.st === 'IDLE' || f.st === 'WALK' || f.st === 'CROUCH') && Math.abs(opp.x - f.x) > 10) f.f = opp.x > f.x ? 1 : -1;
-}
-
-function drawF(f) {
-  ctx.save(); ctx.translate(f.x, f.y);
-  ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(0, 0, 56, 14, 0, 0, 6.28); ctx.fill();
-  ctx.scale(f.f * SC, SC);
-  if (f.st === 'STUN') { ctx.translate(0, -85); ctx.rotate(-0.65); ctx.translate(0, 85); }
-  else if (f.st === 'DASH') { ctx.translate(0, -85); ctx.rotate(0.28); ctx.translate(0, 85); }
-  const cr = f.st === 'CROUCH' ? 38 : 0;
-  if (f.isP) {
-    ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.moveTo(-22,-88+cr); ctx.lineTo(22,-88+cr); ctx.lineTo(42,-6); ctx.lineTo(-42,-6); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#1d4ed8'; ctx.fillRect(-24, -142+cr, 48, 52);
-    ctx.fillStyle = '#fed7aa'; ctx.beginPath(); ctx.arc(2, -158+cr, 15, 0, 6.28); ctx.fill();
-    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(0, -162+cr, 16, 2.7, 6.6); ctx.fill();
-    ctx.strokeStyle = '#fed7aa'; ctx.lineWidth = 11; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(14, -132+cr); ctx.lineTo(f.st === 'ATK' ? 72 : 40, -126+cr); ctx.stroke();
