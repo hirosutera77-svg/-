@@ -163,6 +163,15 @@
 (function() {
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
+
+  window.onerror = function(msg, url, line) {
+    ctx.fillStyle = '#7f1d1d';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText('Error: ' + msg + ' (Line: ' + line + ')', 30, 60);
+  };
+
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   let audioCtx = null;
 
@@ -236,6 +245,3 @@
     b.addEventListener('touchstart', on, { passive: false }); b.addEventListener('touchend', off, { passive: false });
   }
   bindBtn('k-up', 'UP'); bindBtn('k-down', 'DOWN'); bindBtn('k-left', 'LEFT'); bindBtn('k-right', 'RIGHT');
-  bindBtn('k-j', 'LIGHT'); bindBtn('k-k', 'HEAVY'); bindBtn('k-l', 'SPECIAL'); bindBtn('k-u', 'BOOST'); bindBtn('k-i', 'SUPER');
-
-  const btnTr = document.getElementById('btn-mode-training'), btnCpu = document.getElementById('btn-mode-cpu'), btnInf = document.getElementById('btn-inf-gauge');
