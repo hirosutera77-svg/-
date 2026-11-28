@@ -250,7 +250,7 @@
     // ゲーム定数
     const STAGE_WIDTH = 960;
     const STAGE_HEIGHT = 720;
-    const GROUND_Y = 615;
+    const GROUND_Y = 675;
     const WALL_LEFT = 75;
     const WALL_RIGHT = STAGE_WIDTH - 75;
     const GRAVITY = 0.72;
@@ -402,7 +402,7 @@
             this.vy = 0;
             this.facing = config.facing; // 1: 右向き, -1: 左向き
             this.width = 74;
-            this.height = 175;
+            this.height = 230;
 
             // ステータス
             this.maxHp = 10000;
@@ -1093,7 +1093,7 @@
         ctx.fill();
 
         // 向き反転
-        ctx.scale(f.facing, 1);
+        ctx.scale(f.facing, * 1.35, 1.35);
 
         // やられ姿勢の回転
         if (f.state === 'HITSTUN') {
