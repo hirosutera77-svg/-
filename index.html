@@ -4,67 +4,160 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>世紀末格闘 - 柔の拳トキ風バスケコンボ体験</title>
-<script src="https://tailwindcss.com"></script>
 <style>
-@import url('https://googleapis.com');
-body { font-family: 'Noto Sans JP', sans-serif; background: #09090b; color: #f4f4f5; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-canvas { display: block; width: 100%; max-width: 820px; height: auto; aspect-ratio: 4 / 3; background: #18181b; border-radius: 0.5rem; box-shadow: 0 0 30px rgba(59,130,246,0.25); }
-.arcade-btn { transition: transform 0.05s, filter 0.1s; box-shadow: 0 4px 0 rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.3); }
-.arcade-btn:active, .arcade-btn.pressed { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.6); filter: brightness(1.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: sans-serif;
+    background: #09090b;
+    color: #f4f4f5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  header {
+    width: 100%;
+    max-width: 820px;
+    background: #18181b;
+    border: 1px solid #27272a;
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .title-box { display: flex; align-items: center; gap: 8px; }
+  .badge { background: #2563eb; color: #fff; font-size: 11px; font-weight: 900; padding: 2px 6px; border-radius: 4px; }
+  h1 { font-size: 14px; font-weight: 900; color: #7dd3fc; }
+  .menu-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .menu-btns button {
+    border: none;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    color: #fff;
+    background: #27272a;
+  }
+  .menu-btns button.active-blue { background: #2563eb; }
+  .menu-btns button.active-red { background: #e11d48; }
+  .menu-btns button.active-green { background: #047857; border: 1px solid #10b981; }
+  .canvas-wrap {
+    width: 100%;
+    max-width: 820px;
+    border: 2px solid #3f3f46;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #000;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+  .controls {
+    width: 100%;
+    max-width: 820px;
+    margin-top: 8px;
+    background: #18181b;
+    border: 1px solid #27272a;
+    border-radius: 10px;
+    padding: 10px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  @media (min-width: 640px) {
+    .controls { grid-template-columns: 5fr 7fr; }
+  }
+  .pad-box {
+    background: #09090b;
+    border: 1px solid #27272a;
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .pad-label { font-size: 10px; color: #a1a1aa; font-weight: 700; margin-bottom: 6px; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 46px); gap: 6px; }
+  .atk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+  @media (min-width: 640px) {
+    .atk-grid { grid-template-columns: repeat(5, 1fr); }
+  }
+  .arcade-btn {
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 8px;
+    color: #fff;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 4px;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.7);
+  }
+  .arcade-btn:active, .arcade-btn.pressed { transform: translateY(2px); filter: brightness(1.3); }
+  .d-btn { height: 42px; background: #27272a; font-size: 16px; }
+  .btn-a { background: linear-gradient(to bottom, #0ea5e9, #1d4ed8); }
+  .btn-b { background: linear-gradient(to bottom, #f59e0b, #c2410c); }
+  .btn-c { background: linear-gradient(to bottom, #a855f7, #4338ca); }
+  .btn-u { background: linear-gradient(to bottom, #10b981, #0f766e); }
+  .btn-i { background: linear-gradient(to bottom, #f43f5e, #9f1239); }
+  .b-main { font-size: 13px; }
+  .b-sub { font-size: 9px; opacity: 0.9; margin-top: 2px; }
 </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-between p-2 sm:p-3 bg-gradient-to-b from-zinc-950 via-zinc-900 to-black">
+<body>
 
-<header class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 mb-2 bg-zinc-900/90 border border-zinc-800 p-2 sm:px-4 rounded-xl">
-  <div class="flex items-center gap-2">
-    <span class="px-2 py-0.5 bg-blue-600 text-white text-xs font-black rounded">ARCADE 4:3</span>
-    <h1 class="text-sm sm:text-base font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-200 to-amber-300">北斗・柔の拳 バスケコンボシミュレーター</h1>
+<header>
+  <div class="title-box">
+    <span class="badge">ARCADE 4:3</span>
+    <h1>北斗・柔の拳 バスケコンボシミュレーター</h1>
   </div>
-  <div class="flex flex-wrap items-center gap-1.5 text-xs">
-    <button id="btn-mode-training" class="px-2.5 py-1 rounded-lg font-bold bg-blue-600 text-white">TRAINING</button>
-    <button id="btn-mode-cpu" class="px-2.5 py-1 rounded-lg font-bold bg-zinc-800 text-zinc-300">VS CPU</button>
-    <button id="btn-inf-gauge" class="px-2.5 py-1 rounded-lg font-bold bg-emerald-700/80 text-emerald-100 border border-emerald-500/40">ゲージ無限: ON</button>
-    <button id="btn-reset" class="px-2.5 py-1 rounded-lg font-bold bg-zinc-700 text-white">リセット</button>
+  <div class="menu-btns">
+    <button id="btn-mode-training" class="active-blue">TRAINING</button>
+    <button id="btn-mode-cpu">VS CPU</button>
+    <button id="btn-inf-gauge" class="active-green">ゲージ無限: ON</button>
+    <button id="btn-reset">リセット</button>
   </div>
 </header>
 
-<main class="w-full max-w-4xl flex flex-col items-center">
-  <div class="w-full flex justify-center rounded-xl overflow-hidden border-2 border-zinc-700/80 bg-black">
-    <canvas id="gameCanvas" width="960" height="720"></canvas>
-  </div>
+<div class="canvas-wrap">
+  <canvas id="gameCanvas" width="960" height="720"></canvas>
+</div>
 
-  <div class="w-full mt-2 grid grid-cols-1 md:grid-cols-12 gap-2 bg-zinc-900/90 border border-zinc-800 p-2.5 rounded-xl">
-    <div class="md:col-span-5 flex flex-col items-center justify-center bg-zinc-950/60 p-2 rounded-lg border border-zinc-800/80">
-      <div class="text-[10px] text-zinc-400 font-bold mb-1">移動 / ジャンプ / しゃがみ (WASD / 矢印)</div>
-      <div class="grid grid-cols-3 gap-1.5 w-40">
-        <div></div><button data-key="ArrowUp" class="arcade-btn h-10 bg-zinc-800 rounded-lg font-black text-base border border-zinc-600">▲</button><div></div>
-        <button data-key="ArrowLeft" class="arcade-btn h-10 bg-zinc-800 rounded-lg font-black text-base border border-zinc-600">◀</button>
-        <button data-key="ArrowDown" class="arcade-btn h-10 bg-zinc-800 rounded-lg font-black text-base border border-zinc-600">▼</button>
-        <button data-key="ArrowRight" class="arcade-btn h-10 bg-zinc-800 rounded-lg font-black text-base border border-zinc-600">▶</button>
-      </div>
-    </div>
-    <div class="md:col-span-7 flex flex-col justify-center bg-zinc-950/60 p-2 rounded-lg border border-zinc-800/80">
-      <div class="text-[10px] text-zinc-400 font-bold mb-1 text-center md:text-left">アクション (キーボード & タップ対応)</div>
-      <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
-        <button data-key="KeyJ" class="arcade-btn py-2 px-1 bg-gradient-to-b from-sky-500 to-blue-700 rounded-xl flex flex-col items-center border border-sky-300/40">
-          <span class="text-xs sm:text-sm font-black">弱 (A)</span><span class="text-[9px] text-sky-100">ドリブル</span><span class="text-[8px] bg-black/40 px-1 rounded mt-0.5">[J/Z]</span>
-        </button>
-        <button data-key="KeyK" class="arcade-btn py-2 px-1 bg-gradient-to-b from-amber-500 to-orange-700 rounded-xl flex flex-col items-center border border-amber-300/40">
-          <span class="text-xs sm:text-sm font-black">強 (B)</span><span class="text-[9px] text-amber-100">掌底/打上</span><span class="text-[8px] bg-black/40 px-1 rounded mt-0.5">[K/X]</span>
-        </button>
-        <button data-key="KeyL" class="arcade-btn py-2 px-1 bg-gradient-to-b from-purple-500 to-indigo-800 rounded-xl flex flex-col items-center border border-purple-300/40">
-          <span class="text-xs sm:text-sm font-black">必殺 (C)</span><span class="text-[9px] text-purple-100">ナギ/気弾</span><span class="text-[8px] bg-black/40 px-1 rounded mt-0.5">[L/C]</span>
-        </button>
-        <button data-key="KeyU" class="arcade-btn py-2 px-1 bg-gradient-to-b from-emerald-400 to-teal-700 rounded-xl flex flex-col items-center border border-emerald-200/50">
-          <span class="text-xs sm:text-sm font-black">ブースト</span><span class="text-[9px] text-emerald-100">硬直消去</span><span class="text-[8px] bg-black/40 px-1 rounded mt-0.5">[U/Space]</span>
-        </button>
-        <button data-key="KeyI" class="arcade-btn col-span-3 sm:col-span-1 py-2 px-1 bg-gradient-to-b from-rose-500 to-red-800 rounded-xl flex flex-col items-center border border-rose-300/50">
-          <span class="text-xs sm:text-sm font-black">奥義/一撃</span><span class="text-[9px] text-rose-100">断迅/破顔</span><span class="text-[8px] bg-black/40 px-1 rounded mt-0.5">[I/V]</span>
-        </button>
-      </div>
+<div class="controls">
+  <div class="pad-box">
+    <div class="pad-label">移動 / ジャンプ / しゃがみ</div>
+    <div class="dpad">
+      <div></div><button id="k-up" class="arcade-btn d-btn">▲</button><div></div>
+      <button id="k-left" class="arcade-btn d-btn">◀</button>
+      <button id="k-down" class="arcade-btn d-btn">▼</button>
+      <button id="k-right" class="arcade-btn d-btn">▶</button>
     </div>
   </div>
-</main>
+  <div class="pad-box">
+    <div class="pad-label">アクションボタン (タップ & キーボード対応)</div>
+    <div class="atk-grid">
+      <button id="k-j" class="arcade-btn btn-a"><span class="b-main">弱 (A)</span><span class="b-sub">ドリブル</span></button>
+      <button id="k-k" class="arcade-btn btn-b"><span class="b-main">強 (B)</span><span class="b-sub">掌底/打上</span></button>
+      <button id="k-l" class="arcade-btn btn-c"><span class="b-main">必殺 (C)</span><span class="b-sub">ナギ/気弾</span></button>
+      <button id="k-u" class="arcade-btn btn-u"><span class="b-main">ブースト</span><span class="b-sub">硬直消去</span></button>
+      <button id="k-i" class="arcade-btn btn-i"><span class="b-main">奥義/一撃</span><span class="b-sub">断迅/破顔</span></button>
+    </div>
+  </div>
+</div>
 
 <script>
 (function() {
@@ -126,15 +219,23 @@ canvas { display: block; width: 100%; max-width: 820px; height: auto; aspect-rat
 
   window.addEventListener('keydown', e => {
     const a = normKey(e.code);
-    if (a) { if (!keys[a]) jp[a] = true; keys[a] = true; if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); }
+    if (a) {
+      if (!keys[a]) jp[a] = true;
+      keys[a] = true;
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') e.preventDefault();
+    }
   });
   window.addEventListener('keyup', e => { const a = normKey(e.code); if (a) keys[a] = false; });
 
-  document.querySelectorAll('[data-key]').forEach(b => {
-    const a = normKey(b.getAttribute('data-key'));
-    const on = e => { e.preventDefault(); b.classList.add('pressed'); if (a) { if (!keys[a]) jp[a] = true; keys[a] = true; } };
-    const off = e => { e.preventDefault(); b.classList.remove('pressed'); if (a) keys[a] = false; };
+  function bindBtn(id, act) {
+    const b = document.getElementById(id);
+    if (!b) return;
+    const on = e => { e.preventDefault(); b.classList.add('pressed'); if (!keys[act]) jp[act] = true; keys[act] = true; };
+    const off = e => { e.preventDefault(); b.classList.remove('pressed'); keys[act] = false; };
     b.addEventListener('mousedown', on); b.addEventListener('mouseup', off); b.addEventListener('mouseleave', off);
     b.addEventListener('touchstart', on, { passive: false }); b.addEventListener('touchend', off, { passive: false });
-  });
+  }
+  bindBtn('k-up', 'UP'); bindBtn('k-down', 'DOWN'); bindBtn('k-left', 'LEFT'); bindBtn('k-right', 'RIGHT');
+  bindBtn('k-j', 'LIGHT'); bindBtn('k-k', 'HEAVY'); bindBtn('k-l', 'SPECIAL'); bindBtn('k-u', 'BOOST'); bindBtn('k-i', 'SUPER');
 
+  const btnTr = document.getElementById('btn-mode-training'), btnCpu = document.getElementById('btn-mode-cpu'), btnInf = document.getElementById('btn-inf-gauge');
