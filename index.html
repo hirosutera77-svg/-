@@ -87,12 +87,97 @@
         .action-grid > button { grid-column: span 2; }
         .action-grid > button.wide { grid-column: span 3; }
 
+        /* ===== バーチャルスティック（十字キーと切替） ===== */
+        #dir-toggle {
+            font-size: 10px;
+            line-height: 1;
+            padding: 5px 10px;
+            min-height: 22px;
+            margin-bottom: 4px;
+            border-radius: 999px;
+            font-weight: 800;
+            color: #d4d4d8;
+            background: #27272a;
+            border: 1px solid #52525b;
+            white-space: nowrap;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        #dir-toggle:active { filter: brightness(1.3); }
+
+        #stick-area {
+            display: none;
+            position: relative;
+            width: calc(var(--dp) * 3 + 12px);
+            height: calc(var(--dp) * 2 + 6px);
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            cursor: pointer;
+        }
+        #controller[data-dirmode="stick"] #stick-area { display: block; }
+        #controller[data-dirmode="stick"] .dpad { display: none; }
+
+        #stick-base {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            height: 100%;
+            aspect-ratio: 1 / 1;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            border: 2px solid #52525b;
+            background: radial-gradient(circle at 50% 50%, #3f3f46 0%, #27272a 55%, #18181b 100%);
+            box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.7), 0 2px 0 rgba(0, 0, 0, 0.6);
+            pointer-events: none;
+        }
+        #stick-base.active {
+            border-color: #38bdf8;
+            box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.7), 0 0 10px rgba(56, 189, 248, 0.45);
+        }
+        #stick-base .tick {
+            position: absolute;
+            font-size: 10px;
+            line-height: 1;
+            color: #71717a;
+            pointer-events: none;
+        }
+        #stick-base .tick.t-u { left: 50%; top: 3px; transform: translateX(-50%); }
+        #stick-base .tick.t-d { left: 50%; bottom: 3px; transform: translateX(-50%); }
+        #stick-base .tick.t-l { left: 4px; top: 50%; transform: translateY(-50%); }
+        #stick-base .tick.t-r { right: 4px; top: 50%; transform: translateY(-50%); }
+
+        #stick-knob {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 44%;
+            aspect-ratio: 1 / 1;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #e4e4e7 0%, #71717a 45%, #3f3f46 100%);
+            border: 1px solid #a1a1aa;
+            box-shadow: 0 3px 0 rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+            transform: translate(-50%, -50%);
+            transition: transform 0.08s ease-out;
+            pointer-events: none;
+            will-change: transform;
+        }
+        #stick-knob.dragging {
+            transition: none;
+            background: radial-gradient(circle at 35% 30%, #bae6fd 0%, #38bdf8 45%, #1d4ed8 100%);
+            border-color: #7dd3fc;
+        }
+
         /* ===== PC・タブレット（768px以上）：従来レイアウトに近い表示 ===== */
         @media (min-width: 768px) {
             body { padding: 1rem; }
             #app { min-height: calc(100dvh - 2rem); }
             #controller { --dp: 44px; }
             .dpad { width: 11rem; grid-template-columns: repeat(3, 1fr); }
+            #stick-area { width: 11rem; }
             .action-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: auto; }
             .action-grid > button,
             .action-grid > button.wide { grid-column: span 1; }
@@ -197,6 +282,7 @@
             }
             #controller .panel-label { display: none; }
             .dpad { gap: 5px; }
+            #stick-area { width: calc(var(--dp) * 3 + 10px); height: calc(var(--dp) * 2 + 5px); }
             .action-grid {
                 height: 100%;
                 gap: 6px;
@@ -287,6 +373,7 @@
             <!-- 左側：方向キー（移動・ジャンプ・しゃがみ・ダッシュ） -->
             <div class="pad-panel shrink-0 flex flex-col items-center justify-center bg-zinc-950/60 p-2 rounded-lg border border-zinc-800/80">
                 <div class="panel-label text-[11px] text-zinc-400 font-bold mb-1.5">移動 / ジャンプ / しゃがみ (WASD / 矢印キー)</div>
+                <button id="dir-toggle" type="button" aria-pressed="false" title="十字キー / バーチャルスティック切替">⇄ 十字</button>
                 <div class="dpad">
                     <div></div>
                     <button data-key="ArrowUp" class="arcade-btn dpad-btn bg-zinc-800 hover:bg-zinc-700 rounded-lg font-black text-lg flex items-center justify-center border border-zinc-600">▲</button>
@@ -294,6 +381,17 @@
                     <button data-key="ArrowLeft" class="arcade-btn dpad-btn bg-zinc-800 hover:bg-zinc-700 rounded-lg font-black text-lg flex items-center justify-center border border-zinc-600">◀</button>
                     <button data-key="ArrowDown" class="arcade-btn dpad-btn bg-zinc-800 hover:bg-zinc-700 rounded-lg font-black text-lg flex items-center justify-center border border-zinc-600">▼</button>
                     <button data-key="ArrowRight" class="arcade-btn dpad-btn bg-zinc-800 hover:bg-zinc-700 rounded-lg font-black text-lg flex items-center justify-center border border-zinc-600">▶</button>
+                </div>
+
+                <!-- バーチャルスティック（アナログレバー）：十字キーと切替 -->
+                <div id="stick-area" aria-label="バーチャルスティック">
+                    <div id="stick-base">
+                        <span class="tick t-u">▲</span>
+                        <span class="tick t-d">▼</span>
+                        <span class="tick t-l">◀</span>
+                        <span class="tick t-r">▶</span>
+                    </div>
+                    <div id="stick-knob"></div>
                 </div>
             </div>
 
@@ -352,7 +450,7 @@
                     <div class="font-black text-blue-400 mb-1">🏀 バスケコンボ（ドリブル）のやり方</div>
                     <p class="leading-relaxed text-zinc-400">
                         ① <span class="text-white font-bold">強攻撃(K)</span> や <span class="text-white font-bold">下+強(↓+K)</span> で相手を浮かせ、画面端へ吹き飛ばして<span class="text-cyan-300 font-bold">壁バウンド</span>させる。<br>
-                        ② 跳ね返ってきた相手の高さに合わせて <span class="text-white font-bold">弱攻撃(J)</span> を連打すると、相手が地面に落ちずにバウンドし続けます！
+                        ② 跳ね返ってきた相手の高さに合わせて <span class="text-white font-bold">下+弱(↓+J)</span> を連打すると、相手が地面に落ちずにバウンドし続けます！
                     </p>
                 </div>
                 <div class="bg-zinc-950/70 p-2.5 rounded-lg border-l-4 border-emerald-500">
@@ -367,6 +465,15 @@
                     <p class="leading-relaxed text-zinc-400">
                         強攻撃・必殺技・奥義を当てると相手の<span class="text-amber-300 font-bold">死兆星（北斗七星）</span>を奪取！<br>
                         7つ全て点灯した状態で <span class="text-white font-bold">奥義ボタン(I / V)</span> を押すと、即死級の<span class="text-rose-400 font-bold">一撃必殺奥義</span>が発動します！
+                    </p>
+                </div>
+                <div class="bg-zinc-950/70 p-2.5 rounded-lg border-l-4 border-purple-500 md:col-span-3">
+                    <div class="font-black text-purple-400 mb-1">📖 トキの技表（▶=前 ◀=後ろ）</div>
+                    <p class="leading-relaxed text-zinc-400">
+                        <span class="text-white font-bold">弱</span>：通常=近A/遠A ・ ▼=下A(5F) ・ ▶=6A ・ 空中=JA<br>
+                        <span class="text-white font-bold">強</span>：通常=バニシング(壁吹っ飛び) ・ ▼=グレイブ(打ち上げ) ・ ▶=6D ・ 密着で◀/▶=投げ ・ 空中=JD<br>
+                        <span class="text-white font-bold">必殺</span>：通常=闘勁呼法 ・ ▶=ナギッ ・ ▲=垂直ナギ ・ ◀=流弧陣 ・ ▼=当身 ・ 空中=天翔百裂拳 / 空中▼=急降下 / 空中▲=急上昇<br>
+                        <span class="text-white font-bold">奥義</span>：通常=断迅拳 ・ ▲=砕覇拳 ・ 死兆星7つ=破顔拳
                     </p>
                 </div>
             </div>
@@ -398,6 +505,139 @@
 
     // ダブルタップ・ピンチによる拡大を抑止（iOS Safari対策）
     document.addEventListener('gesturestart', (e) => e.preventDefault());
+})();
+</script>
+
+<!-- UI専用スクリプト：バーチャルスティック（方向入力をキーボードイベントとして既存ロジックへ橋渡し。ゲームロジックには一切触れません） -->
+<script>
+(function() {
+    const controller = document.getElementById('controller');
+    const toggleBtn = document.getElementById('dir-toggle');
+    const stickArea = document.getElementById('stick-area');
+    const stickBase = document.getElementById('stick-base');
+    const stickKnob = document.getElementById('stick-knob');
+    if (!controller || !toggleBtn || !stickArea || !stickBase || !stickKnob) return;
+
+    const DEADZONE_RATIO = 0.2;   // 遊び：半径の20%未満はニュートラル
+    const KNOB_TRAVEL_RATIO = 0.56; // ノブが動ける最大距離（ベース半径に対する比率）
+
+    // 既存の方向入力（UP/DOWN/LEFT/RIGHT）へは、矢印キーのイベントとして反映する
+    const DIR_CODES = { UP: 'ArrowUp', DOWN: 'ArrowDown', LEFT: 'ArrowLeft', RIGHT: 'ArrowRight' };
+    const current = { UP: false, DOWN: false, LEFT: false, RIGHT: false };
+
+    function setDir(next) {
+        Object.keys(DIR_CODES).forEach(k => {
+            const on = !!next[k];
+            if (current[k] === on) return;
+            current[k] = on;
+            window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', {
+                code: DIR_CODES[k],
+                key: DIR_CODES[k],
+                bubbles: true,
+                cancelable: true
+            }));
+        });
+    }
+
+    // 角度を8方向にスナップ（0:右 1:右下 2:下 3:左下 4:左 5:左上 6:上 7:右上）
+    function dirFromVector(dx, dy) {
+        const ang = Math.atan2(dy, dx); // 画面座標（下が+）
+        const idx = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+        return {
+            RIGHT: idx === 0 || idx === 1 || idx === 7,
+            DOWN:  idx === 1 || idx === 2 || idx === 3,
+            LEFT:  idx === 3 || idx === 4 || idx === 5,
+            UP:    idx === 5 || idx === 6 || idx === 7
+        };
+    }
+
+    let activeId = null;
+    let originX = 0;
+    let originY = 0;
+
+    function moveKnob(x, y) {
+        stickKnob.style.transform = 'translate(-50%, -50%) translate(' + x + 'px, ' + y + 'px)';
+    }
+
+    function updateStick(clientX, clientY) {
+        const rect = stickBase.getBoundingClientRect();
+        const travel = (rect.width / 2) * KNOB_TRAVEL_RATIO;
+        if (!(travel > 0)) return;
+
+        let dx = clientX - originX;
+        let dy = clientY - originY;
+        const dist = Math.hypot(dx, dy);
+
+        // ノブは押し込んだ位置を基準に、指の方向へ追従（最大移動距離でクランプ）
+        const k = dist > travel ? travel / dist : 1;
+        moveKnob(dx * k, dy * k);
+
+        if (dist < travel * DEADZONE_RATIO) {
+            setDir({});
+            stickBase.classList.remove('active');
+        } else {
+            setDir(dirFromVector(dx, dy));
+            stickBase.classList.add('active');
+        }
+    }
+
+    function releaseStick() {
+        activeId = null;
+        stickKnob.classList.remove('dragging');
+        stickBase.classList.remove('active');
+        moveKnob(0, 0);
+        setDir({});
+    }
+
+    stickArea.addEventListener('pointerdown', (e) => {
+        if (activeId !== null) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        activeId = e.pointerId;
+        originX = e.clientX;
+        originY = e.clientY;
+        try { stickArea.setPointerCapture(e.pointerId); } catch (err) { /* 非対応環境は無視 */ }
+        stickKnob.classList.add('dragging');
+        updateStick(e.clientX, e.clientY);
+    });
+
+    stickArea.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== activeId) return;
+        e.preventDefault();
+        updateStick(e.clientX, e.clientY);
+    });
+
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => {
+        stickArea.addEventListener(type, (e) => {
+            if (e.pointerId !== activeId) return;
+            releaseStick();
+        });
+    });
+
+    // 長押しメニュー・スクロール抑止、画面外へ出た／タブ切替時の確実なリセット
+    stickArea.addEventListener('contextmenu', (e) => e.preventDefault());
+    stickArea.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+    stickArea.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+    window.addEventListener('blur', releaseStick);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) releaseStick(); });
+
+    // 十字キー / スティック切替
+    function applyMode(mode) {
+        releaseStick();
+        controller.setAttribute('data-dirmode', mode);
+        toggleBtn.textContent = mode === 'stick' ? '⇄ スティック' : '⇄ 十字';
+        toggleBtn.setAttribute('aria-pressed', mode === 'stick' ? 'true' : 'false');
+        try { localStorage.setItem('dirMode', mode); } catch (err) { /* 保存できなくても動作に影響なし */ }
+    }
+
+    toggleBtn.addEventListener('click', () => {
+        applyMode(controller.getAttribute('data-dirmode') === 'stick' ? 'cross' : 'stick');
+    });
+    toggleBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    let saved = 'cross';
+    try { saved = localStorage.getItem('dirMode') === 'stick' ? 'stick' : 'cross'; } catch (err) { /* 既定値のまま */ }
+    applyMode(saved);
 })();
 </script>
 
@@ -662,6 +902,8 @@
             this.lastTapRight = 0;
             this.aiTimer = 0;
             this.aiDecision = 'IDLE';
+            this.throwDir = 1;     // 投げ飛ばす方向（ワールド座標）
+            this.nagiType = 'F';   // ナギッの種類: 'F' 前方ワープ / 'V' 垂直
         }
 
         reset(x, facing) {
@@ -708,116 +950,129 @@
             return true;
         }
 
-        // 攻撃データ定義（トキ風の超高速・高火力・バスケ対応技）
+        // 攻撃データ定義：トキの技（発生/持続/硬直フレームは攻略wikiの値）
+        // ※ダメージ・吹き飛びはこのゲーム用の調整値（wikiに数値なし）
         startAttack(type) {
             const attacks = {
-                // 弱攻撃：高速ジャブ・北斗柔拳連打（バスケのドリブル要）
+                // 下A（2A）：発生5F。バスケの百裂・ドリブルの要
                 LIGHT: {
-                    name: '柔拳・連打',
-                    startup: 3,
-                    active: 5,
-                    recovery: 7,
-                    damage: 340,
-                    hitstun: 22,
-                    vx: 3.5,
-                    launchVy: -8.8, // 浮いている相手を絶妙にバウンドさせ続ける高さ
-                    pushVx: 5.5,
-                    wallBounce: false,
-                    starGain: 0,
-                    auraGain: 8,
-                    rangeX: 115,
-                    rangeY: 110,
-                    offsetY: -95,
-                    hitType: 'hit_light'
+                    name: '下A(2A)', startup: 5, active: 3, recovery: 4,
+                    damage: 300, hitstun: 22, vx: 2, launchVy: -8.8, pushVx: 5.5,
+                    wallBounce: false, starGain: 0, auraGain: 8,
+                    rangeX: 110, rangeY: 130, offsetY: -90,
+                    hitType: 'hit_light', dribble: true
                 },
-                // 強攻撃：掌底・吹き飛ばし（壁バウンド誘発）
+                // 近A：腹を突く
+                NEAR_A: {
+                    name: '近A', startup: 9, active: 4, recovery: 9,
+                    damage: 280, hitstun: 22, vx: 2, launchVy: -8.8, pushVx: 5.5,
+                    wallBounce: false, starGain: 0, auraGain: 8,
+                    rangeX: 100, rangeY: 110, offsetY: -95,
+                    hitType: 'hit_light', dribble: true
+                },
+                // 遠A：頭を突く（硬直が短い）
+                FAR_A: {
+                    name: '遠A', startup: 9, active: 4, recovery: 5,
+                    damage: 280, hitstun: 22, vx: 2, launchVy: -8.8, pushVx: 5.5,
+                    wallBounce: false, starGain: 0, auraGain: 8,
+                    rangeX: 135, rangeY: 110, offsetY: -95,
+                    hitType: 'hit_light', dribble: true
+                },
+                // 6A：振りかぶって叩きつける中段手刀（発生29F・ヒットで浮く）
+                FWD_A: {
+                    name: '6A', startup: 29, active: 4, recovery: 13,
+                    damage: 760, hitstun: 34, vx: 5, launchVy: -14, pushVx: 6,
+                    wallBounce: false, starGain: 0, auraGain: 12,
+                    rangeX: 130, rangeY: 120, offsetY: -95,
+                    hitType: 'hit_heavy'
+                },
+                // バニシングストライク（C+D）：掌底で壁まで吹き飛ばす・☆を1つ奪う
                 HEAVY: {
-                    name: '北斗・震脚掌底',
-                    startup: 6,
-                    active: 6,
-                    recovery: 14,
-                    damage: 850,
-                    hitstun: 34,
-                    vx: 7,
-                    launchVy: -11.5,
-                    pushVx: 22, // 画面端まで一気に吹き飛ばす
-                    wallBounce: true,
-                    starGain: 1,
-                    auraGain: 15,
-                    rangeX: 140,
-                    rangeY: 120,
-                    offsetY: -95,
+                    name: 'バニシングストライク', startup: 19, active: 4, recovery: 21,
+                    damage: 850, hitstun: 34, vx: 5, launchVy: -11.5, pushVx: 22,
+                    wallBounce: true, starGain: 1, auraGain: 15,
+                    rangeX: 125, rangeY: 120, offsetY: -95,
                     hitType: 'hit_heavy'
                 },
-                // しゃがみ強：足払い・垂直打ち上げ（バスケ始動）
+                // 6D：少し前進する水平手刀（発生17F）
+                FWD_D: {
+                    name: '6D', startup: 17, active: 4, recovery: 13,
+                    damage: 700, hitstun: 30, vx: 6, launchVy: -10, pushVx: 12,
+                    wallBounce: false, starGain: 0, auraGain: 12,
+                    rangeX: 140, rangeY: 120, offsetY: -105,
+                    hitType: 'hit_heavy'
+                },
+                // グレイブシュート（A+C）：蹴り上げ。相手を高く打ち上げる（バスケ始動）
                 CROUCH_HEAVY: {
-                    name: '柔拳・昇天蹴',
-                    startup: 5,
-                    active: 6,
-                    recovery: 13,
-                    damage: 780,
-                    hitstun: 36,
-                    vx: 4,
-                    launchVy: -17.5, // 高く打ち上げる
-                    pushVx: 9,
-                    wallBounce: true,
-                    starGain: 1,
-                    auraGain: 15,
-                    rangeX: 130,
-                    rangeY: 135,
-                    offsetY: -80,
+                    name: 'グレイブシュート', startup: 13, active: 3, recovery: 21,
+                    damage: 780, hitstun: 36, vx: 3, launchVy: -17.5, pushVx: 5,
+                    wallBounce: false, starGain: 0, auraGain: 15,
+                    rangeX: 125, rangeY: 140, offsetY: -85,
                     hitType: 'hit_heavy'
                 },
-                // 必殺技・気弾（北斗有情破顔拳・掌波）
+                // 投げ（4or6+C）：壁バウンド誘発・ヒット数+1。入力と反対方向へ投げる
+                THROW: {
+                    name: '投げ', startup: 5, active: 4, recovery: 22,
+                    damage: 1100, hitstun: 40, launchVy: -13, pushVx: 18,
+                    wallBounce: true, starGain: 0, auraGain: 15,
+                    rangeX: 85, rangeY: 120, offsetY: -95,
+                    hitType: 'hit_heavy', isThrow: true
+                },
+                // JA：斜め下へのパンチ（空中コンボの繋ぎ）
+                AIR_A: {
+                    name: 'JA', startup: 5, active: 8, recovery: 7,
+                    damage: 280, hitstun: 22, launchVy: -8.8, pushVx: 3,
+                    wallBounce: false, starGain: 0, auraGain: 8,
+                    rangeX: 105, rangeY: 120, offsetY: -60,
+                    hitType: 'hit_light', dribble: true, isAir: true
+                },
+                // JD：上から降ってくる鋭い蹴り（持続24Fと非常に長い）
+                AIR_D: {
+                    name: 'JD', startup: 9, active: 24, recovery: 17,
+                    damage: 620, hitstun: 30, launchVy: -9, pushVx: 9,
+                    wallBounce: false, starGain: 0, auraGain: 12,
+                    rangeX: 110, rangeY: 130, offsetY: -55,
+                    hitType: 'hit_heavy', isAir: true
+                },
+                // 天翔百裂拳（空中で236+C）：空中で4連続パンチ。4発目だけ威力大
+                AIR_HYAKURETSU: {
+                    name: '天翔百裂拳', startup: 9, active: 10, recovery: 14,
+                    damage: 0, hitstun: 24, vx: 2, launchVy: -8.8, pushVx: 2,
+                    wallBounce: false, starGain: 0, auraGain: 6,
+                    rangeX: 120, rangeY: 120, offsetY: -85,
+                    hitType: 'hit_light', isAir: true, hover: true,
+                    multi: { count: 4, interval: 3, damages: [180, 180, 180, 520] }
+                },
+                // 闘勁呼法（63214+D）：弾速が遅く画面に長く残る闘気弾。同時にいくつも出せる
                 SPECIAL_SHOT: {
-                    name: '北斗・闘気掌波',
-                    startup: 7,
-                    active: 5,
-                    recovery: 14,
-                    damage: 720,
-                    isProjectile: true,
-                    starGain: 1,
-                    auraGain: 12
+                    name: '闘勁呼法', startup: 13, active: 1, recovery: 32,
+                    damage: 520, isProjectile: true, starGain: 1, auraGain: 12
                 },
                 // 超必殺奥義：北斗有情断迅拳
                 SUPER_DANJIN: {
-                    name: '奥義・北斗有情断迅拳',
-                    startup: 6,
-                    active: 14,
-                    recovery: 16,
-                    damage: 2400,
-                    hitstun: 45,
-                    vx: 26,
-                    launchVy: -14,
-                    pushVx: 24,
-                    wallBounce: true,
-                    starGain: 2,
-                    auraGain: 0,
-                    rangeX: 165,
-                    rangeY: 140,
-                    offsetY: -95,
-                    hitType: 'hit_heavy',
-                    isSuper: true
+                    name: '奥義・北斗有情断迅拳', startup: 6, active: 14, recovery: 16,
+                    damage: 2400, hitstun: 45, vx: 26, launchVy: -14, pushVx: 24,
+                    wallBounce: true, starGain: 2, auraGain: 0,
+                    rangeX: 165, rangeY: 140, offsetY: -95,
+                    hitType: 'hit_heavy', isSuper: true,
+                    cutin: '奥義・北斗有情断迅拳', cutinSub: '柔の拳がすべてを貫く！'
+                },
+                // 北斗砕覇拳（214214+C）：剛拳による究極対空。真上に高く打ち上げる
+                SUPER_SAIHA: {
+                    name: '奥義・北斗砕覇拳', startup: 9, active: 6, recovery: 28,
+                    damage: 2000, hitstun: 45, vx: 6, launchVy: -20, pushVx: 4,
+                    wallBounce: false, starGain: 1, auraGain: 0,
+                    rangeX: 130, rangeY: 240, offsetY: -150,
+                    hitType: 'hit_heavy', isSuper: true,
+                    cutin: '奥義・北斗砕覇拳', cutinSub: '剛の拳、天を砕く！'
                 },
                 // 一撃必殺奥義：北斗有情破顔拳（死兆星7つ点灯時）
                 FATAL_HAGAN: {
-                    name: '一撃必殺・北斗有情破顔拳',
-                    startup: 8,
-                    active: 12,
-                    recovery: 20,
-                    damage: 9999,
-                    hitstun: 60,
-                    vx: 28,
-                    launchVy: -16,
-                    pushVx: 25,
-                    wallBounce: false,
-                    starGain: 0,
-                    auraGain: 0,
-                    rangeX: 180,
-                    rangeY: 150,
-                    offsetY: -95,
-                    hitType: 'hit_heavy',
-                    isFatal: true
+                    name: '一撃必殺・北斗有情破顔拳', startup: 8, active: 12, recovery: 20,
+                    damage: 9999, hitstun: 60, vx: 28, launchVy: -16, pushVx: 25,
+                    wallBounce: false, starGain: 0, auraGain: 0,
+                    rangeX: 180, rangeY: 150, offsetY: -95,
+                    hitType: 'hit_heavy', isFatal: true
                 }
             };
 
@@ -847,33 +1102,81 @@
             if (atk.isSuper || atk.isFatal) {
                 playSound('super');
                 gameState.superFlash = 26;
-                gameState.superCutinText = atk.isFatal ? '一撃必殺・北斗有情破顔拳' : '奥義・北斗有情断迅拳';
-                gameState.superSubText = atk.isFatal ? '死兆星は落ちた…安らかに眠れ' : '柔の拳がすべてを貫く！';
+                gameState.superCutinText = atk.isFatal ? '一撃必殺・北斗有情破顔拳' : (atk.cutin || '奥義・北斗有情断迅拳');
+                gameState.superSubText = atk.isFatal ? '死兆星は落ちた…安らかに眠れ' : (atk.cutinSub || '柔の拳がすべてを貫く！');
                 spawnEffect(this.x, this.y - 90, 'boost_ring', this.facing);
-            }
-
-            // 気弾発射
-            if (atk.isProjectile) {
-                playSound('boost');
-                projectiles.push({
-                    owner: this,
-                    x: this.x + this.facing * 65,
-                    y: this.y - 95,
-                    vx: this.facing * 17,
-                    radius: 28,
-                    damage: atk.damage,
-                    life: 55
-                });
             }
         }
 
-        // 当て身「ナギ」発動
+        // 闘気弾の発射（闘勁呼法：発生フレームで出現）
+        fireProjectile(atk) {
+            playSound('boost');
+            projectiles.push({
+                owner: this,
+                x: this.x + this.facing * 65,
+                y: this.y - 95,
+                vx: this.facing * 6.5,
+                radius: 28,
+                damage: atk.damage,
+                life: 150
+            });
+        }
+
+        // 当身（北斗破流掌）：発生1F・持続16F。成立で相手を壁へ吹き飛ばす
         startCounterStance() {
             this.state = 'COUNTER_STANCE';
             this.stateFrame = 0;
             this.vx = 0;
             playSound('boost');
-            spawnFloatingText(this.x, this.y - 185, '当て身・ナギ', '#c084fc', 20);
+            spawnFloatingText(this.x, this.y - 185, '当身・北斗破流掌', '#c084fc', 20);
+        }
+
+        // 北斗無想流舞（ナギッ）：type 'F'=前方ワープ（相手の背後へ） / 'V'=垂直（急上昇・急降下）
+        startNagi(type) {
+            this.state = 'NAGI';
+            this.stateFrame = 0;
+            this.nagiType = type;
+            this.currentAttack = null;
+            this.hasHitThisAttack = false;
+            this.vx = 0;
+            if (!this.isGrounded()) this.vy = 0;
+            playSound('boost');
+            spawnFloatingText(this.x, this.y - 185, type === 'F' ? 'ナギッ' : '垂直ナギッ', '#c084fc', 20);
+        }
+
+        doNagiWarp(opponent) {
+            spawnEffect(this.x, this.y - 90, 'boost_ring', this.facing);
+            if (this.nagiType === 'U') {
+                // 空中での急上昇
+                this.y = Math.max(GROUND_Y - 380, this.y - 190);
+                this.vy = -2;
+            } else if (this.nagiType === 'V') {
+                if (this.isGrounded()) {
+                    this.y = GROUND_Y - 190;
+                    this.vy = -2;
+                } else {
+                    this.y = GROUND_Y;
+                    this.vy = 0;
+                }
+            } else {
+                const dir = opponent.x >= this.x ? 1 : -1;
+                const want = opponent.x + dir * 95;
+                let target = Math.abs(want - this.x) > 300 ? this.x + dir * 300 : want;
+                if (target > WALL_RIGHT || target < WALL_LEFT) target = opponent.x - dir * 95;
+                this.x = Math.max(WALL_LEFT, Math.min(WALL_RIGHT, target));
+                this.vx = 0;
+                this.facing = opponent.x > this.x ? 1 : -1;
+            }
+            spawnEffect(this.x, this.y - 90, 'boost_ring', this.facing);
+        }
+
+        // 北斗流弧陣：スーパーアーマー＋飛び道具跳ね返し（32F）
+        startRyuko() {
+            this.state = 'RYUKO';
+            this.stateFrame = 0;
+            this.vx = 0;
+            playSound('counter');
+            spawnFloatingText(this.x, this.y - 185, '北斗流弧陣', '#fbbf24', 20);
         }
 
         update(opponent) {
@@ -915,15 +1218,50 @@
             this.stateFrame++;
 
             if (this.state === 'COUNTER_STANCE') {
-                if (this.stateFrame > 24) {
+                if (this.stateFrame > 28) {
                     this.state = 'IDLE';
+                }
+            } else if (this.state === 'RYUKO') {
+                if (this.stateFrame > 32) {
+                    this.state = 'IDLE';
+                }
+            } else if (this.state === 'NAGI') {
+                if (this.stateFrame === (this.nagiType === 'F' ? 4 : 3)) {
+                    this.doNagiWarp(opponent);
+                }
+                if (this.stateFrame > 20) {
+                    this.state = this.isGrounded() ? 'IDLE' : 'JUMP';
                 }
             } else if (this.state === 'ATTACK' && this.currentAttack) {
                 const atk = this.currentAttack;
                 const total = atk.startup + atk.active + atk.recovery;
 
-                // 攻撃判定発生
-                if (this.stateFrame >= atk.startup && this.stateFrame < atk.startup + atk.active && !this.hasHitThisAttack && !atk.isProjectile) {
+                // 闘気弾は発生フレームで出現
+                if (atk.isProjectile && this.stateFrame === atk.startup) {
+                    this.fireProjectile(atk);
+                }
+
+                if (atk.multi) {
+                    // 多段技（天翔百裂拳）：一定間隔で連続ヒット判定
+                    const rel = this.stateFrame - atk.startup;
+                    if (rel >= 0 && rel % atk.multi.interval === 0) {
+                        const idx = rel / atk.multi.interval;
+                        if (idx < atk.multi.count) {
+                            const last = idx === atk.multi.count - 1;
+                            const hitAtk = Object.assign({}, atk, {
+                                damage: atk.multi.damages[idx],
+                                dribble: !last,
+                                hitType: last ? 'hit_heavy' : 'hit_light',
+                                launchVy: last ? -11 : atk.launchVy,
+                                pushVx: last ? 10 : atk.pushVx,
+                                wallBounce: last,
+                                starGain: last ? 1 : 0
+                            });
+                            this.checkAttackHit(opponent, hitAtk);
+                        }
+                    }
+                } else if (this.stateFrame >= atk.startup && this.stateFrame < atk.startup + atk.active && !this.hasHitThisAttack && !atk.isProjectile) {
+                    // 攻撃判定発生
                     this.checkAttackHit(opponent, atk);
                 }
 
@@ -942,6 +1280,11 @@
                     this.wallBounceCount = 0;
                     this.canWallBounce = false;
                 }
+            }
+
+            // 空中ホバー技（天翔百裂拳）は攻撃中その場に留まる
+            if (this.state === 'ATTACK' && this.currentAttack && this.currentAttack.hover && !this.isGrounded()) {
+                this.vy = 0;
             }
 
             // 物理演算（移動・重力・摩擦）
@@ -976,6 +1319,11 @@
                         this.y = GROUND_Y;
                         this.vy = 0;
                         if (this.state === 'JUMP') this.state = 'IDLE';
+                        // 空中技は着地で終了（着地硬直なし）
+                        if (this.state === 'ATTACK' && this.currentAttack && this.currentAttack.isAir) {
+                            this.state = 'IDLE';
+                            this.currentAttack = null;
+                        }
                     }
                 }
                 // 地上摩擦
@@ -1022,41 +1370,87 @@
                 return;
             }
 
-            // 攻撃キャンセルルート（弱→強、弱→必殺、強→必殺、あらゆる技→奥義）
-            const canCancelIntoAttack = this.state === 'ATTACK' && this.hasHitThisAttack;
+            // キャンセルルート（ヒット後のキャンセル／ナギッの終わり際キャンセル）
+            const grounded = this.isGrounded();
+            const fwd = dirX * this.facing; // 1:前 / -1:後ろ / 0:なし
+            const nagiCancel = this.state === 'NAGI' && this.stateFrame >= 10;
+            const canCancelIntoAttack = (this.state === 'ATTACK' && this.hasHitThisAttack) || nagiCancel;
 
             if (this.state === 'IDLE' || this.state === 'WALK' || this.state === 'CROUCH' || this.state === 'JUMP' || this.state === 'DASH' || canCancelIntoAttack) {
-                // 奥義 / 一撃必殺
+                // 奥義（通常=断迅拳 / ↑+奥義=砕覇拳 / 死兆星7つ=破顔拳）
                 if (justPressed['SUPER']) {
                     if (this.stars >= 7) {
                         this.startAttack('FATAL_HAGAN');
+                    } else if (keys['UP']) {
+                        this.startAttack('SUPER_SAIHA');
                     } else {
                         this.startAttack('SUPER_DANJIN');
                     }
                     return;
                 }
-                // 必殺技（下+必殺で当て身ナギ、それ以外は気弾）
-                if (justPressed['SPECIAL'] && !canCancelIntoAttack) {
-                    if (keys['DOWN']) {
-                        this.startCounterStance();
-                    } else {
-                        this.startAttack('SPECIAL_SHOT');
+                // 必殺技系
+                if (justPressed['SPECIAL']) {
+                    if (!grounded) {
+                        // 空中：↓+必殺=垂直ナギ(急降下) / ↑+必殺=垂直ナギ(急上昇) / 通常=天翔百裂拳
+                        if (keys['DOWN']) {
+                            this.startNagi('V');
+                        } else if (keys['UP']) {
+                            this.startNagi('U');
+                        } else {
+                            this.startAttack('AIR_HYAKURETSU');
+                        }
+                        return;
                     }
-                    return;
+                    // →+必殺=ナギッ（技ヒット後・ナギッ終わり際からもキャンセル可）
+                    if (fwd > 0) {
+                        this.startNagi('F');
+                        return;
+                    }
+                    if (!canCancelIntoAttack) {
+                        if (keys['DOWN']) {
+                            this.startCounterStance();   // ↓+必殺=当身（北斗破流掌）
+                        } else if (keys['UP']) {
+                            this.startNagi('V');         // ↑+必殺=垂直ナギ（急上昇）
+                        } else if (fwd < 0) {
+                            this.startRyuko();           // ←+必殺=北斗流弧陣
+                        } else {
+                            this.startAttack('SPECIAL_SHOT'); // 通常=闘勁呼法
+                        }
+                        return;
+                    }
                 }
-                // 強攻撃（下+強で打ち上げ）
+                // 強攻撃
                 if (justPressed['HEAVY']) {
-                    if (keys['DOWN'] && this.isGrounded()) {
-                        this.startAttack('CROUCH_HEAVY');
+                    if (!grounded) {
+                        this.startAttack('AIR_D');            // 空中=JD
+                    } else if (keys['DOWN']) {
+                        this.startAttack('CROUCH_HEAVY');     // ↓+強=グレイブシュート
                     } else {
-                        this.startAttack('HEAVY');
+                        const dist = Math.abs(opponent.x - this.x);
+                        if (fwd !== 0 && dist < 105 && opponent.state !== 'HITSTUN') {
+                            this.throwDir = -dirX;            // 入力と反対方向へ投げる
+                            this.startAttack('THROW');        // 密着で←/→+強=投げ
+                        } else if (fwd > 0) {
+                            this.startAttack('FWD_D');        // →+強=6D
+                        } else {
+                            this.startAttack('HEAVY');        // 通常=バニシングストライク
+                        }
                     }
                     return;
                 }
                 // 弱攻撃（連打・目押しでバスケドリブル）
                 if (justPressed['LIGHT']) {
                     if (!canCancelIntoAttack || this.stateFrame >= 6) {
-                        this.startAttack('LIGHT');
+                        if (!grounded) {
+                            this.startAttack('AIR_A');        // 空中=JA
+                        } else if (keys['DOWN']) {
+                            this.startAttack('LIGHT');        // ↓+弱=下A(2A)
+                        } else if (fwd > 0) {
+                            this.startAttack('FWD_A');        // →+弱=6A
+                        } else {
+                            const dist = Math.abs(opponent.x - this.x);
+                            this.startAttack(dist < 100 ? 'NEAR_A' : 'FAR_A'); // 通常=近A/遠A
+                        }
                         return;
                     }
                 }
@@ -1142,6 +1536,8 @@
         }
 
         checkAttackHit(opponent, atk) {
+            // ナギッの出始めは無敵
+            if (opponent.state === 'NAGI' && opponent.stateFrame < 10) return;
             const hitCenterX = this.x + this.facing * (atk.rangeX * 0.65);
             const hitCenterY = this.y + atk.offsetY;
 
@@ -1158,23 +1554,34 @@
     // ヒット処理（当て身判定・ダメージ補正・バスケ重力・死兆星奪取）
     function applyHit(attacker, defender, atk) {
         // 防御側が当て身「ナギ」中ならカウンター成立！
-        if (defender.state === 'COUNTER_STANCE') {
+        if (defender.state === 'COUNTER_STANCE' && defender.stateFrame <= 16) {
             playSound('counter');
             defender.state = 'IDLE';
             defender.stars = Math.min(7, defender.stars + 2);
             defender.aura = Math.min(defender.maxAura, defender.aura + 30);
             attacker.state = 'HITSTUN';
             attacker.hitstunFrames = 45;
-            attacker.vy = -12;
-            attacker.vx = -attacker.facing * 6;
+            attacker.vy = -9;
+            attacker.vx = -attacker.facing * 20; // 当身成立：壁へ吹き飛ばす
+            attacker.canWallBounce = true;
             gameState.hitstop = 10;
             spawnEffect(defender.x + defender.facing * 40, defender.y - 95, 'boost_ring', defender.facing);
             spawnFloatingText(defender.x, defender.y - 190, '当て身成立！ナギ！！', '#e879f9', 28);
             return;
         }
 
+        // 北斗流弧陣（スーパーアーマー）：ダメージは受けるが怯まない
+        if (defender.state === 'RYUKO' && !atk.isFatal) {
+            defender.hp = Math.max(1, defender.hp - Math.floor(atk.damage * 0.4));
+            gameState.hitstop = 4;
+            playSound('hit_light');
+            spawnEffect(defender.x, defender.y - 95, 'hit_light', attacker.facing);
+            return;
+        }
+
         // コンボ加算＆ダメージ計算
         attacker.comboCount++;
+        if (atk.isThrow) attacker.comboCount++; // 投げはヒット数+1
         const scaling = Math.max(0.28, 1 - (attacker.comboCount - 1) * 0.045);
         const finalDamage = atk.isFatal ? defender.hp : Math.floor(atk.damage * scaling);
 
@@ -1199,12 +1606,12 @@
 
         // すでに空中やられ中の相手に弱攻撃を当てた場合：大きく浮かせず、軽く叩き落とす／その場に留める
         // （重力補正と床バウンドの勢いで「ダンダンダン！」と床で弾み続ける）
-        if (!defender.isGrounded() && atk.name === '柔拳・連打') {
+        if (!defender.isGrounded() && atk.dribble) {
             defender.vy = -4.5;
             defender.vx = 0; // その場で垂直に
         } else {
             defender.vy = atk.launchVy;
-            defender.vx = attacker.facing * atk.pushVx;
+            defender.vx = (atk.isThrow ? attacker.throwDir : attacker.facing) * atk.pushVx;
         }
 
         if (atk.wallBounce) {
@@ -1318,6 +1725,24 @@
         ctx.setLineDash([]);
     }
 
+    // 通常技・特殊技の見た目用ポーズ表（描画専用：判定・ダメージ・挙動には一切影響しない）
+    // C=構え(溜め)の拳位置 / T=打ち込み位置（どちらも肩からの相対）/ lean=[打ち込み時, 溜め時]の上体の傾き
+    const NORMAL_POSE = {
+        '遠A': 'FAR_A', '近A': 'NEAR_A', '下A(2A)': 'LIGHT', '6A': 'FWD_A', 'JA': 'AIR_A',
+        'バニシングストライク': 'HEAVY', '6D': 'FWD_D', 'グレイブシュート': 'CROUCH_HEAVY', 'JD': 'AIR_D'
+    };
+    const POSES = {
+        FAR_A:  { C: [20, 4],    T: [74, 8],  bend: 16,  lean: [0.10, -0.05], shift: 0,  kind: 'jab' },
+        NEAR_A: { C: [18, 6],    T: [54, 4],  bend: 14,  lean: [0.18, -0.04], shift: 4,  kind: 'jab', palm: true },
+        LIGHT:  { C: [18, 8],    T: [66, 6],  bend: 12,  lean: [0.06, -0.03], shift: 0,  kind: 'jab' },
+        AIR_A:  { C: [22, 2],    T: [58, 28], bend: 10,  lean: [0.22, -0.04], shift: 0,  kind: 'jab' },
+        FWD_A:  { C: [8, -54],   T: [60, 26], bend: -12, lean: [0.24, -0.16], shift: 6,  kind: 'chop' },
+        HEAVY:  { C: [-8, 14],   T: [86, 10], bend: 12,  lean: [0.30, -0.14], shift: 12, kind: 'thrust', palm: true, burstR: 34 },
+        FWD_D:  { C: [-16, -14], T: [90, 6],  bend: -6,  lean: [0.22, -0.12], shift: 8,  kind: 'sweep', burstR: 30 },
+        CROUCH_HEAVY: { C: [28, -8], T: [30, -8], bend: 8, lean: [-0.08, 0], shift: 0, kind: 'kickUp', burstR: 30 },
+        AIR_D:  { C: [28, -6],   T: [32, -6], bend: 8,  lean: [-0.22, 0],   shift: 0,  kind: 'kickDown', burstR: 32 }
+    };
+
     // 関節アニメーション付きキャラクター描画
     function drawFighter(f) {
         ctx.save();
@@ -1348,125 +1773,586 @@
 
         if (f.isPlayer) {
             // =====================================
-            // PLAYER 1: トキ風（青い道着・白い袴・闘気オーラ）
+            // PLAYER 1: トキ風（白髪のウェーブヘア・白い道着・淡い水色の差し色）
             // =====================================
+            const t = gameState.frameCount;
+            const skin = '#ffe8d1';
+            const lerp = (a, b, k) => a + (b - a) * k;
 
-            // 蒼い闘気オーラ（常時ゆらめく）
-            const auraGrad = ctx.createRadialGradient(0, -90 + crouchOffset, 10, 0, -90 + crouchOffset, 95);
-            auraGrad.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
-            auraGrad.addColorStop(0.7, 'rgba(37, 99, 235, 0.15)');
-            auraGrad.addColorStop(1, 'rgba(37, 99, 235, 0)');
+            // ---- 通常技ポーズの準備（描画専用）----
+            const atkNow = (f.state === 'ATTACK' && f.currentAttack) ? f.currentAttack : null;
+            const poseKey = atkNow ? NORMAL_POSE[atkNow.name] : null;
+            const P = poseKey ? POSES[poseKey] : null;
+            const co = crouchOffset || ((poseKey === 'LIGHT' || poseKey === 'CROUCH_HEAVY') ? 34 : 0);
+            const kickPose = !!P && (P.kind === 'kickUp' || P.kind === 'kickDown');
+
+            let wind = 0;       // 溜め（発生前）0→1
+            let ext = 0;        // 打ち込み／戻り 1→0
+            let strikeAge = -1; // 判定が出てからの経過フレーム
+            if (atkNow) {
+                const fr = f.stateFrame;
+                const su = atkNow.startup, ac = atkNow.active, rc = atkNow.recovery;
+                if (fr < su) {
+                    wind = su > 0 ? fr / su : 1;
+                } else if (fr < su + ac) {
+                    ext = 1;
+                    strikeAge = fr - su;
+                } else {
+                    ext = Math.max(0, Math.min(1, (1 - (fr - su - ac) / Math.max(1, rc)) * 1.35));
+                }
+            }
+            const lean = P ? P.lean[0] * ext + P.lean[1] * wind : 0;
+            const shiftX = P ? P.shift * ext : 0;
+            const sy = -132 + co; // 肩の高さ
+
+            // 円形ブロブを重ねて描くヘルパー（輪郭→塗りの2パスで外形だけに輪郭が出る）
+            const drawBlobs = (blobs, fill, outline) => {
+                ctx.fillStyle = outline;
+                blobs.forEach(b => {
+                    ctx.beginPath();
+                    ctx.arc(b[0], b[1], b[2] + 1.8, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.fillStyle = fill;
+                blobs.forEach(b => {
+                    ctx.beginPath();
+                    ctx.arc(b[0], b[1], b[2], 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            };
+
+            // 一本の腕（最初の区間に白い袖＋淡い水色の袖口）
+            const drawArm = (pts) => {
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.strokeStyle = skin;
+                ctx.lineWidth = 11;
+                ctx.beginPath();
+                ctx.moveTo(pts[0][0], pts[0][1]);
+                for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+                ctx.stroke();
+
+                const lp = (k) => [
+                    pts[0][0] + (pts[1][0] - pts[0][0]) * k,
+                    pts[0][1] + (pts[1][1] - pts[0][1]) * k
+                ];
+                const sleeveEnd = lp(0.62);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 17.5;
+                ctx.beginPath();
+                ctx.moveTo(pts[0][0], pts[0][1]);
+                ctx.lineTo(sleeveEnd[0], sleeveEnd[1]);
+                ctx.stroke();
+                ctx.strokeStyle = '#f8fafc';
+                ctx.lineWidth = 15;
+                ctx.beginPath();
+                ctx.moveTo(pts[0][0], pts[0][1]);
+                ctx.lineTo(sleeveEnd[0], sleeveEnd[1]);
+                ctx.stroke();
+
+                const cuffA = lp(0.57);
+                const cuffB = lp(0.66);
+                ctx.lineCap = 'butt';
+                ctx.strokeStyle = '#7dd3fc';
+                ctx.lineWidth = 15;
+                ctx.beginPath();
+                ctx.moveTo(cuffA[0], cuffA[1]);
+                ctx.lineTo(cuffB[0], cuffB[1]);
+                ctx.stroke();
+                ctx.lineCap = 'round';
+            };
+
+            // 蹴り脚（白い袴の脚＋足首の水色バンド＋足）
+            const drawLeg = (hip, knee, foot) => {
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 19;
+                ctx.beginPath();
+                ctx.moveTo(hip[0], hip[1]);
+                ctx.lineTo(knee[0], knee[1]);
+                ctx.lineTo(foot[0], foot[1]);
+                ctx.stroke();
+                ctx.strokeStyle = '#f8fafc';
+                ctx.lineWidth = 16.5;
+                ctx.stroke();
+                const bandA = [lerp(knee[0], foot[0], 0.5), lerp(knee[1], foot[1], 0.5)];
+                const bandB = [lerp(knee[0], foot[0], 0.66), lerp(knee[1], foot[1], 0.66)];
+                ctx.lineCap = 'butt';
+                ctx.strokeStyle = '#7dd3fc';
+                ctx.lineWidth = 16.5;
+                ctx.beginPath();
+                ctx.moveTo(bandA[0], bandA[1]);
+                ctx.lineTo(bandB[0], bandB[1]);
+                ctx.stroke();
+                ctx.lineCap = 'round';
+                const fa = Math.atan2(foot[1] - knee[1], foot[0] - knee[0]);
+                ctx.save();
+                ctx.translate(foot[0], foot[1]);
+                ctx.rotate(fa);
+                ctx.fillStyle = '#cbd5e1';
+                ctx.beginPath();
+                ctx.ellipse(6, 0, 10, 5.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            };
+
+            // 打撃の閃光（白→シアンの放射状バースト）
+            const drawBurst = (x, y, r, k) => {
+                if (k <= 0) return;
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, k * 1.2);
+                const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+                g.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+                g.addColorStop(0.45, 'rgba(125, 211, 252, 0.65)');
+                g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(240, 249, 255, 0.9)';
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                for (let i = 0; i < 8; i++) {
+                    const a = i * Math.PI / 4 + 0.2;
+                    ctx.beginPath();
+                    ctx.moveTo(x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.5);
+                    ctx.lineTo(x + Math.cos(a) * r * 1.15, y + Math.sin(a) * r * 1.15);
+                    ctx.stroke();
+                }
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(x, y, r * 0.8, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            };
+
+            // 白〜シアンの三層の軌跡（外側ほど淡く太い）
+            const drawTrailLayers = (pathFn, alpha) => {
+                const layers = [
+                    { c: 'rgba(56, 189, 248, 0.28)', w: 14 },
+                    { c: 'rgba(125, 211, 252, 0.5)', w: 8.5 },
+                    { c: 'rgba(240, 249, 255, 0.85)', w: 4 }
+                ];
+                ctx.save();
+                ctx.lineCap = 'round';
+                ctx.globalAlpha = alpha;
+                layers.forEach((ly, i) => {
+                    ctx.strokeStyle = ly.c;
+                    ctx.lineWidth = ly.w;
+                    ctx.beginPath();
+                    pathFn(i);
+                    ctx.stroke();
+                });
+                ctx.restore();
+            };
+
+            // 白〜シアンの闘気オーラ（常時ゆらめく）
+            const auraGrad = ctx.createRadialGradient(0, -90 + co, 10, 0, -90 + co, 95);
+            auraGrad.addColorStop(0, 'rgba(240, 249, 255, 0.38)');
+            auraGrad.addColorStop(0.65, 'rgba(125, 211, 252, 0.16)');
+            auraGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
             ctx.fillStyle = auraGrad;
             ctx.beginPath();
-            ctx.arc(0, -90 + crouchOffset, 95 + breathe, 0, Math.PI * 2);
+            ctx.arc(0, -90 + co, 95 + breathe, 0, Math.PI * 2);
             ctx.fill();
 
-            // 白い袴（ワイドなシルエット）
-            ctx.fillStyle = '#f8fafc';
-            ctx.strokeStyle = '#94a3b8';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(-22, -88 + crouchOffset);
-            ctx.lineTo(22, -88 + crouchOffset);
-            ctx.lineTo(42, -6);
-            ctx.lineTo(8, -6);
-            ctx.lineTo(0, -52 + crouchOffset * 0.5);
-            ctx.lineTo(-8, -6);
-            ctx.lineTo(-42, -6);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
-            // 袴の折り目ライン
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.beginPath();
-            ctx.moveTo(-12, -85 + crouchOffset);
-            ctx.lineTo(-24, -8);
-            ctx.moveTo(12, -85 + crouchOffset);
-            ctx.lineTo(24, -8);
-            ctx.stroke();
-
-            // 帯（白）
-            ctx.fillStyle = '#e2e8f0';
-            ctx.fillRect(-23, -94 + crouchOffset, 46, 10);
-
-            // 上半身（青い道着＋胸元はだけ）
-            ctx.fillStyle = '#1d4ed8';
-            ctx.beginPath();
-            ctx.moveTo(-26, -142 + crouchOffset + breathe);
-            ctx.lineTo(26, -142 + crouchOffset + breathe);
-            ctx.lineTo(22, -92 + crouchOffset);
-            ctx.lineTo(-22, -92 + crouchOffset);
-            ctx.closePath();
-            ctx.fill();
-
-            // 白い袖パーツ
-            ctx.fillStyle = '#f1f5f9';
-            ctx.fillRect(-30, -142 + crouchOffset + breathe, 14, 24);
-            ctx.fillRect(16, -142 + crouchOffset + breathe, 14, 24);
-
-            // 鍛えられた胸板
-            ctx.fillStyle = '#fed7aa';
-            ctx.beginPath();
-            ctx.moveTo(-10, -142 + crouchOffset + breathe);
-            ctx.lineTo(10, -142 + crouchOffset + breathe);
-            ctx.lineTo(0, -104 + crouchOffset);
-            ctx.closePath();
-            ctx.fill();
-
-            // 頭部・黒髪
-            ctx.fillStyle = '#fed7aa';
-            ctx.beginPath();
-            ctx.arc(2, -158 + crouchOffset + breathe, 15, 0, Math.PI * 2);
-            ctx.fill();
-
-            // 髪型（逆立つ精悍な黒髪）
-            ctx.fillStyle = '#0f172a';
-            ctx.beginPath();
-            ctx.arc(0, -162 + crouchOffset + breathe, 16, Math.PI * 0.85, Math.PI * 2.15);
-            ctx.lineTo(14, -155 + crouchOffset + breathe);
-            ctx.lineTo(6, -166 + crouchOffset + breathe);
-            ctx.lineTo(-15, -152 + crouchOffset + breathe);
-            ctx.closePath();
-            ctx.fill();
-
-            // 腕のアニメーション（技に応じて手刀・掌底・奥義ポーズを変化）
-            ctx.strokeStyle = '#fed7aa';
-            ctx.lineWidth = 11;
+            // 身体まわりを流れる気流（白〜ライトブルーの弧）
             ctx.lineCap = 'round';
-
-            if (f.state === 'ATTACK' && f.currentAttack) {
-                const isHeavy = f.currentAttack.hitType === 'hit_heavy';
-                // 突き出した腕
+            for (let i = 0; i < 2; i++) {
+                const a0 = t * 0.04 + i * Math.PI;
+                ctx.strokeStyle = i === 0 ? 'rgba(240, 249, 255, 0.38)' : 'rgba(125, 211, 252, 0.32)';
+                ctx.lineWidth = 2.5 - i * 0.6;
                 ctx.beginPath();
-                ctx.moveTo(14, -132 + crouchOffset);
-                ctx.lineTo(isHeavy ? 72 : 62, -124 + crouchOffset);
+                ctx.arc(0, -90 + co, 70 + i * 11 + breathe, a0, a0 + 1.25);
                 ctx.stroke();
+            }
 
-                // 手刀・掌底の青い闘気エフェクト
-                ctx.fillStyle = '#38bdf8';
+            // ダッシュ／ブースト時の流れる残像（背後へたなびく白〜シアンの気流）
+            if (f.state === 'DASH') {
+                ctx.lineCap = 'round';
+                for (let i = 0; i < 5; i++) {
+                    const yy = -150 + i * 30 + co * 0.5;
+                    const len = 70 + (i % 2) * 38;
+                    const g = ctx.createLinearGradient(-28, yy, -28 - len, yy);
+                    g.addColorStop(0, 'rgba(240, 249, 255, 0.75)');
+                    g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                    ctx.strokeStyle = g;
+                    ctx.lineWidth = 5 - (i % 3);
+                    ctx.beginPath();
+                    ctx.moveTo(-28, yy);
+                    ctx.lineTo(-28 - len, yy + Math.sin(t * 0.5 + i) * 3);
+                    ctx.stroke();
+                }
+            }
+
+            // 腰から流れる淡い水色の帯（ひらひらたなびく）
+            const sway = Math.sin(t * 0.1) * 8;
+            const sashGrad = ctx.createLinearGradient(-22, 0, -88, 0);
+            sashGrad.addColorStop(0, 'rgba(125, 211, 252, 0.95)');
+            sashGrad.addColorStop(1, 'rgba(186, 230, 253, 0.1)');
+            ctx.fillStyle = sashGrad;
+            ctx.beginPath();
+            ctx.moveTo(-22, -94 + co);
+            ctx.quadraticCurveTo(-52, -90 + co + sway * 0.6, -88, -72 + sway * 1.4);
+            ctx.lineTo(-88, -62 + sway * 1.4);
+            ctx.quadraticCurveTo(-50, -78 + co + sway * 0.6, -22, -84 + co);
+            ctx.closePath();
+            ctx.fill();
+
+            if (kickPose) {
+                // ---- 蹴り技：軸足（後ろ脚）の袴 ----
+                ctx.fillStyle = '#f8fafc';
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.arc(isHeavy ? 78 : 66, -124 + crouchOffset, isHeavy ? 18 : 11, 0, Math.PI * 2);
+                ctx.moveTo(-22, -88 + co);
+                ctx.lineTo(4, -88 + co);
+                ctx.lineTo(-4, -6);
+                ctx.lineTo(-42, -6);
+                ctx.closePath();
                 ctx.fill();
-            } else if (f.state === 'COUNTER_STANCE') {
-                // 当て身「ナギ」の構え（片手を掲げる柔の構え）
-                ctx.beginPath();
-                ctx.moveTo(12, -132 + crouchOffset);
-                ctx.lineTo(35, -168 + crouchOffset);
                 ctx.stroke();
-                ctx.strokeStyle = '#c084fc';
+                ctx.strokeStyle = '#38bdf8';
                 ctx.lineWidth = 3;
                 ctx.beginPath();
-                ctx.arc(35, -168 + crouchOffset, 18, 0, Math.PI * 2);
+                ctx.moveTo(-42, -8);
+                ctx.lineTo(-4, -8);
+                ctx.stroke();
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillRect(-44, -6, 38, 6);
+
+                // ---- 蹴り脚（グレイブ＝蹴り上げ／JD＝斜め下への蹴り）----
+                const hip = [6, -88 + co];
+                const L = P.kind === 'kickUp' ? 56 : 70;
+                const ang = P.kind === 'kickUp'
+                    ? lerp(lerp(1.4, 1.05, wind), -1.15, ext)
+                    : lerp(lerp(1.35, 1.1, wind), 0.55, ext);
+                const dx = Math.cos(ang), dy = Math.sin(ang);
+                const bendAmt = 10 * (1 - ext);
+                const knee = [hip[0] + dx * L * 0.52 + dy * bendAmt, hip[1] + dy * L * 0.52 - dx * bendAmt];
+                const foot = [hip[0] + dx * L, hip[1] + dy * L];
+
+                // 軌跡
+                if (ext > 0.05) {
+                    if (P.kind === 'kickUp') {
+                        // 蹴り上げの軌跡：下から上へ振り抜く三日月
+                        drawTrailLayers((i) => {
+                            ctx.arc(hip[0], hip[1], L + 8 + i * 3, ang, 0.1);
+                        }, ext);
+                    } else {
+                        // 斜め下への蹴りの軌跡：足の後ろへ流れる斜めの気流
+                        drawTrailLayers((i) => {
+                            ctx.moveTo(foot[0] - 6, foot[1] - 4);
+                            ctx.lineTo(foot[0] - 44 - i * 10, foot[1] - 38 - i * 8);
+                        }, ext);
+                    }
+                }
+                drawLeg(hip, knee, foot);
+                // 蹴り込みの閃光（大きめの打撃エフェクト）
+                if (strikeAge >= 0 && strikeAge < 8) {
+                    drawBurst(foot[0] + 8, foot[1] - 2, P.burstR, 1 - strikeAge / 10);
+                }
+            } else {
+                // 白い袴（ワイドなシルエット）
+                ctx.fillStyle = '#f8fafc';
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-22, -88 + co);
+                ctx.lineTo(22, -88 + co);
+                ctx.lineTo(42, -6);
+                ctx.lineTo(8, -6);
+                ctx.lineTo(0, -52 + co * 0.5);
+                ctx.lineTo(-8, -6);
+                ctx.lineTo(-42, -6);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // 袴の陰影（薄いグレー）
+                ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+                ctx.beginPath();
+                ctx.moveTo(0, -52 + co * 0.5);
+                ctx.lineTo(22, -88 + co);
+                ctx.lineTo(42, -6);
+                ctx.lineTo(8, -6);
+                ctx.closePath();
+                ctx.fill();
+
+                // 袴の折り目ライン
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-12, -85 + co);
+                ctx.lineTo(-24, -8);
+                ctx.moveTo(12, -85 + co);
+                ctx.lineTo(24, -8);
+                ctx.stroke();
+
+                // 袴の裾の水色ライン
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(-42, -8);
+                ctx.lineTo(-8, -8);
+                ctx.moveTo(8, -8);
+                ctx.lineTo(42, -8);
+                ctx.stroke();
+
+                // 足元（薄いグレーの草履）
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillRect(-44, -6, 38, 6);
+                ctx.fillRect(6, -6, 38, 6);
+            }
+
+            // 帯（淡い水色＋青の縁取り）
+            ctx.fillStyle = '#7dd3fc';
+            ctx.fillRect(-23, -94 + co, 46, 10);
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(-23, -94 + co, 46, 10);
+
+            // ---- ここから上半身：腰を軸に前後へ傾け／踏み込みで前へ出る（通常技のひねり）----
+            ctx.save();
+            ctx.translate(shiftX, -88 + co);
+            ctx.rotate(lean);
+            ctx.translate(0, 88 - co);
+
+            // 上半身（白い道着）
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-26, -142 + co + breathe);
+            ctx.lineTo(26, -142 + co + breathe);
+            ctx.lineTo(22, -92 + co);
+            ctx.lineTo(-22, -92 + co);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 道着の陰影（薄いグレー）
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.2)';
+            ctx.beginPath();
+            ctx.moveTo(8, -142 + co + breathe);
+            ctx.lineTo(26, -142 + co + breathe);
+            ctx.lineTo(22, -92 + co);
+            ctx.lineTo(4, -92 + co);
+            ctx.closePath();
+            ctx.fill();
+
+            // 背中側の袖（白＋水色の袖口）
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.rect(-31, -142 + co + breathe, 15, 26);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#7dd3fc';
+            ctx.fillRect(-31, -119 + co + breathe, 15, 4);
+
+            // 胸元（はだけた胸元は控えめに）
+            ctx.fillStyle = skin;
+            ctx.beginPath();
+            ctx.moveTo(-8, -142 + co + breathe);
+            ctx.lineTo(8, -142 + co + breathe);
+            ctx.lineTo(0, -108 + co);
+            ctx.closePath();
+            ctx.fill();
+
+            // 襟（淡い水色のライン）
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-11, -143 + co + breathe);
+            ctx.lineTo(0, -106 + co);
+            ctx.lineTo(11, -143 + co + breathe);
+            ctx.stroke();
+
+            // 頭部まわり
+            const hx = 2;
+            const hy = -158 + co + breathe;
+            const hs = Math.sin(t * 0.08) * 2;
+
+            // 後ろ髪：波打つ白髪が肩へ流れる（フワッとしたボリューム）
+            drawBlobs([
+                [hx - 6, hy - 6, 19],
+                [hx - 16, hy + 2 + hs * 0.3, 11],
+                [hx - 21, hy + 12 + hs * 0.6, 10],
+                [hx - 17, hy + 22 + hs, 9],
+                [hx - 22, hy + 31 + hs, 8],
+                [hx - 12, hy + 28 + hs * 0.8, 7]
+            ], '#e2e8f0', '#cbd5e1');
+
+            // 首
+            ctx.fillStyle = skin;
+            ctx.fillRect(hx - 4, hy + 11, 8, 12);
+
+            // 顔
+            ctx.fillStyle = skin;
+            ctx.beginPath();
+            ctx.arc(hx, hy, 15, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 穏やかな目元
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 1.8;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(hx + 5, hy + 1);
+            ctx.lineTo(hx + 11, hy + 1);
+            ctx.moveTo(hx + 4, hy - 4);
+            ctx.lineTo(hx + 11, hy - 5);
+            ctx.stroke();
+
+            // 前髪・頭頂：ウェーブがかった白髪のボリューム
+            drawBlobs([
+                [hx - 9, hy - 11, 10],
+                [hx + 2, hy - 16, 12],
+                [hx + 13, hy - 12, 10],
+                [hx - 16, hy - 3, 8],
+                [hx + 17, hy - 5, 7],
+                [hx + 9, hy - 8, 6],
+                [hx - 3, hy - 9, 7]
+            ], '#f8fafc', '#cbd5e1');
+
+            // 髪のウェーブ（流れる白いハイライトライン）
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(hx - 2, hy - 14, 9, Math.PI * 1.05, Math.PI * 1.85);
+            ctx.moveTo(hx + 18, hy - 8);
+            ctx.arc(hx + 10, hy - 8, 8, 0, Math.PI * 0.6);
+            ctx.stroke();
+
+            // 腕のアニメーション
+            if (P) {
+                // ---- 通常技・特殊技の専用ポーズ（動画の動きを参考）----
+                const restTip = [40, sy - 4];
+                const bw = ext > 0 ? 1 : wind;
+                const cx = P.C[0], cy = sy + P.C[1];
+                const tx = P.T[0], ty = sy + P.T[1];
+                const baseX = lerp(restTip[0], cx, bw), baseY = lerp(restTip[1], cy, bw);
+                const tipX = lerp(baseX, tx, ext), tipY = lerp(baseY, ty, ext);
+                const elbow = [lerp(14, tipX, 0.5), lerp(sy, tipY, 0.5) + P.bend * (1 - ext)];
+                const armPts = [[14, sy], elbow, [tipX, tipY]];
+
+                if (P.kind === 'jab' && ext > 0.35) {
+                    // 弱攻撃：素早い突き＋短い残像（腕の残像と速度線）
+                    ctx.save();
+                    ctx.globalAlpha = ext;
+                    ctx.lineCap = 'round';
+                    for (let i = 1; i <= 2; i++) {
+                        ctx.strokeStyle = i === 1 ? 'rgba(240, 249, 255, 0.45)' : 'rgba(125, 211, 252, 0.25)';
+                        ctx.lineWidth = 10 - i * 2.5;
+                        ctx.beginPath();
+                        ctx.moveTo(14, sy);
+                        ctx.lineTo(tipX - 16 * i, tipY - (tipY - cy) * 0.1 * i);
+                        ctx.stroke();
+                    }
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = 'rgba(240, 249, 255, 0.7)';
+                    for (let i = -1; i <= 1; i++) {
+                        ctx.beginPath();
+                        ctx.moveTo(tipX - 10, tipY + i * 7);
+                        ctx.lineTo(tipX - 36 - Math.abs(i) * 6, tipY + i * 9);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                } else if (P.kind === 'chop' && ext > 0.05) {
+                    // 6A：頭上から振り下ろす縦の軌跡
+                    drawTrailLayers((i) => {
+                        ctx.moveTo(cx, cy);
+                        ctx.quadraticCurveTo(cx + 74 + i * 4, cy + 6 - i * 3, tipX, tipY);
+                    }, ext);
+                } else if (P.kind === 'thrust' && ext > 0.05) {
+                    // バニシング：踏み込みの掌底。太く長い突進の気流
+                    drawTrailLayers((i) => {
+                        ctx.moveTo(tipX - 8, tipY - 4 + i * 4);
+                        ctx.quadraticCurveTo(tipX - 70, tipY - 22 + i * 12, tipX - 140, tipY + 2 + i * 8);
+                    }, ext);
+                } else if (P.kind === 'sweep' && ext > 0.05) {
+                    // 6D：背後から前へ振り抜く水平の大きな三日月
+                    drawTrailLayers((i) => {
+                        ctx.moveTo(-26, sy - 26 + i * 3);
+                        ctx.quadraticCurveTo(46, sy - 70 + i * 6, tipX, tipY - 2 + i * 2);
+                    }, ext);
+                }
+
+                drawArm(armPts);
+
+                if (P.palm) {
+                    // 掌（開いた手）
+                    ctx.fillStyle = skin;
+                    ctx.beginPath();
+                    ctx.arc(tipX + 3, tipY, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                if (!kickPose && P.burstR && strikeAge >= 0 && strikeAge < 8) {
+                    // 強攻撃：大きめの打撃エフェクト
+                    drawBurst(tipX + 6, tipY, P.burstR, 1 - strikeAge / 10);
+                }
+            } else if (atkNow) {
+                // 上記以外の技（投げ・必殺技・奥義など）：従来の突き出し腕
+                const isHeavy = atkNow.hitType === 'hit_heavy';
+                const tipX = isHeavy ? 78 : 66;
+                const tipY = -124 + co;
+                const big = !!(atkNow.isSuper || atkNow.isFatal);
+
+                // 流れるような白〜シアンの軌跡（外側ほど淡く太い）
+                ctx.lineCap = 'round';
+                const trails = [
+                    { c: 'rgba(56, 189, 248, 0.28)', w: 13, dy: 16 },
+                    { c: 'rgba(125, 211, 252, 0.5)', w: 8, dy: 8 },
+                    { c: 'rgba(240, 249, 255, 0.85)', w: 4, dy: 0 }
+                ];
+                trails.forEach((tr, i) => {
+                    const wave = Math.sin(t * 0.6 + i) * 3;
+                    const len = (big ? 120 : 82) + i * 8;
+                    ctx.strokeStyle = tr.c;
+                    ctx.lineWidth = tr.w;
+                    ctx.beginPath();
+                    ctx.moveTo(tipX - 8, tipY);
+                    ctx.quadraticCurveTo(tipX - len * 0.5, tipY - 20 + tr.dy + wave, tipX - len, tipY - 4 + tr.dy * 0.6);
+                    ctx.stroke();
+                });
+
+                // 突き出した腕（白い袖）
+                drawArm([[14, -132 + co], [isHeavy ? 72 : 62, -124 + co]]);
+
+                // 手刀・掌底の闘気（白→シアンの光）
+                const glowR = isHeavy ? 26 : 18;
+                const glow = ctx.createRadialGradient(tipX, tipY, 2, tipX, tipY, glowR);
+                glow.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+                glow.addColorStop(0.5, 'rgba(125, 211, 252, 0.7)');
+                glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(tipX, tipY, glowR, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (f.state === 'COUNTER_STANCE') {
+                // 当身の構え（片手を掲げる柔の構え）
+                drawArm([[12, -132 + co], [35, -168 + co]]);
+                ctx.strokeStyle = '#e0f2fe';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(35, -168 + co, 18, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(35, -168 + co, 24 + Math.sin(t * 0.3) * 2, 0, Math.PI * 2);
                 ctx.stroke();
             } else {
                 // 通常構え（柔拳の構え）
-                ctx.beginPath();
-                ctx.moveTo(12, -132 + crouchOffset + breathe);
-                ctx.lineTo(32, -118 + crouchOffset + breathe);
-                ctx.lineTo(42, -138 + crouchOffset + breathe);
-                ctx.stroke();
+                drawArm([[12, -132 + co + breathe], [32, -118 + co + breathe], [42, -138 + co + breathe]]);
             }
+
+            ctx.restore();
 
         } else {
             // =====================================
@@ -1546,9 +2432,19 @@
             const target = p.owner.isPlayer ? p2 : p1;
             const dist = Math.hypot(p.x - target.x, p.y - (target.y - 90));
 
-            if (dist < p.radius + 42) {
+            // 北斗流弧陣：飛び道具を跳ね返す（跳ね返した弾は☆取り効果）
+            if (target.state === 'RYUKO' && dist < p.radius + 60) {
+                p.owner = target;
+                p.vx = -p.vx;
+                p.life = 120;
+                playSound('counter');
+                spawnFloatingText(target.x, target.y - 200, '跳ね返し！', '#fbbf24', 22);
+                continue;
+            }
+
+            if (dist < p.radius + 42 && !(target.state === 'NAGI' && target.stateFrame < 10)) {
                 applyHit(p.owner, target, {
-                    name: '北斗・闘気掌波',
+                    name: '闘勁呼法',
                     damage: p.damage,
                     hitstun: 28,
                     launchVy: -10.5,
@@ -1619,7 +2515,7 @@
                 ctx.fillText('北斗', 0, 0);
             } else if (ef.type === 'boost_ring' || ef.type === 'shockwave') {
                 const radius = 20 + progress * 110;
-                ctx.strokeStyle = ef.type === 'boost_ring' ? `rgba(52, 211, 153, ${1 - progress})` : `rgba(56, 189, 248, ${1 - progress})`;
+                ctx.strokeStyle = ef.type === 'boost_ring' ? `rgba(186, 230, 253, ${1 - progress})` : `rgba(56, 189, 248, ${1 - progress})`;
                 ctx.lineWidth = 8 * (1 - progress);
                 ctx.beginPath();
                 ctx.ellipse(ef.x, ef.y, radius * 0.6, radius, 0, 0, Math.PI * 2);
