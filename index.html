@@ -500,6 +500,8 @@
                         <span class="text-zinc-500">　数フレームの入力ゆらぎ・斜めのブレは許容。十字キー使用中は無効（従来の方向+ボタン操作のまま）</span><br>
                         <span class="text-white font-bold">奥義(地上のみ)</span>：通常=断迅拳(突き抜けて12回のダメージ・最後は上へ少し吹き飛ぶ) ・ ▲=砕覇拳(アッパー。死兆星が最大になると天を指差して画面が少し固まる) ・ 死兆星7つ=一撃必殺・北斗有情破顔拳(その場であぐら→前へ横長ビーム→後ろへ横長ビーム→両手を振り下ろして前後へソニックブーム。必ずKO) ／ <span class="text-cyan-300 font-bold">▼↘▶▼↘▶+奥義=断迅拳 ・ ▼↙◀▼↙◀+奥義=砕覇拳</span>(スティック／キーボード)<br>
                         <span class="text-white font-bold">設定</span>：[▲ジャンプ:OFF]にすると、▲入力でジャンプしなくなり、ジャンプボタン(キーボードはN)が現れます。▲+奥義(砕覇拳)などの▲入力を出しやすくなります<br>
+                        <span class="text-white font-bold">ガード</span>：相手と逆方向(後ろ)を入力すると自動ガード。立ち後ろ=上段・中段 ／ しゃがみ後ろ(▼◀)=上段・下段(下A・グレイブ)。投げ・奥義はガード不能。削りダメージ・ガード硬直あり。ガード硬直中に<span class="text-cyan-300 font-bold">ブースト</span>=ガードキャンセル(前方へ高速移動・消費50)<br>
+                        <span class="text-white font-bold">切り返し</span>：連続ヒットが多いほど受身不能時間が短くなる。やられ中、受身不能が終わったら<span class="text-cyan-300 font-bold">弱/強/必殺</span>=無敵の空中受身(斜め後ろ上へ離脱)。やられ中に<span class="text-cyan-300 font-bold">ブースト</span>=緊急脱出(バースト：ゲージ100消費。ゲージ無限モードは5秒のクールタイム)<br>
                         <span class="text-white font-bold">秘孔・刹活孔</span>：<span class="text-cyan-300 font-bold">▼+奥義</span>(スティック／キーボード。十字キーの▼+奥義は従来どおり断迅拳) ・ <span class="text-cyan-300 font-bold">▼↙◀▼↙◀+弱</span> ／ 通常=自分にバフ(約15秒：天翔百裂拳が6連・闘勁呼法が強化・当身が強化＆☆+1) ・ 相手が攻撃範囲内=秘孔を突いてデバフ(自動回復停止)＋☆2つ奪取 ・ 相手の攻撃と噛み合う=カウンターヒット(☆3つ奪取・怯まず画面端まで水平に吹き飛ぶ)
                     </p>
                 </div>
@@ -781,6 +783,15 @@
                 gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
                 osc.start(now);
                 osc.stop(now + 0.45);
+            } else if (type === 'guard') {
+                // ガード：短く硬い金属音
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(560, now);
+                osc.frequency.exponentialRampToValueAtTime(260, now + 0.07);
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.07);
+                osc.start(now);
+                osc.stop(now + 0.07);
             } else if (type === 'counter') {
                 osc.type = 'sine';
                 osc.frequency.setValueAtTime(880, now);
@@ -925,7 +936,7 @@
         effects.push({
             x, y, type, facing,
             frame: 0,
-            maxFrames: type === 'hokuto_kanji' ? 45 : (type === 'shockwave' ? 18 : 14),
+            maxFrames: type === 'hokuto_kanji' ? 45 : (type === 'burst' ? 26 : (type === 'shockwave' ? 18 : 14)),
             particles: Array.from({ length: type === 'hit_heavy' ? 16 : 8 }, () => ({
                 vx: (Math.random() - 0.5) * 18,
                 vy: (Math.random() - 0.5) * 18,
@@ -989,8 +1000,8 @@
             this.comboCount = 0;
             this.comboDamage = 0;
             this.comboDecayTimer = 0;
-            this.lastTapLeft = 0;
-            this.lastTapRight = 0;
+            this.lastTapLeft = -999;  // ダブルタップ判定用（開始直後の1回押しでダッシュしないよう十分過去に）
+            this.lastTapRight = -999;
             this.aiTimer = 0;
             this.aiDecision = 'IDLE';
             this.throwDir = 1;     // 投げ飛ばす方向（ワールド座標）
@@ -1004,6 +1015,11 @@
             this.sekkatsu = 0;         // 刹活孔のバフ残りフレーム（天翔百裂拳・闘勁呼法・当身が強化される）
             this.hikoDebuff = 0;       // 秘孔を突かれたデバフ残りフレーム（自動回復が止まる）
             this.flyH = 0;             // 水平に吹き飛び中の向き（刹活孔のカウンターヒット。0なら通常）
+            this.guardFrames = 0;      // ガード硬直の残りフレーム
+            this.guardCrouch = false;  // しゃがみガード中か
+            this.untechFrames = 0;     // 受身不能時間の残り（連続ヒット数が多いほど短い）
+            this.invFrames = 0;        // 汎用の無敵フレーム（ガードキャンセルなど）
+            this.burstCd = 0;          // バーストのクールタイム（ゲージ無限モード用）
             this.nagiP = { warp: 4, inv: 10, cancel: 10, end: 20 }; // ナギッの 移動/無敵/キャンセル/終了 フレーム
         }
 
@@ -1033,6 +1049,11 @@
             this.hikoDebuff = 0;
             this.flyH = 0;
             this.fatal = null;
+            this.guardFrames = 0;
+            this.guardCrouch = false;
+            this.untechFrames = 0;
+            this.invFrames = 0;
+            this.burstCd = 0;
         }
 
         isGrounded() {
@@ -1089,7 +1110,7 @@
                 },
                 // 6A：振りかぶって叩きつける中段手刀（発生29F・ヒットで浮く）
                 FWD_A: {
-                    name: '6A', startup: 29, active: 4, recovery: 13,
+                    isMid: true, name: '6A', startup: 29, active: 4, recovery: 13,
                     damage: 760, hitstun: 34, vx: 5, launchVy: -14, pushVx: 6,
                     wallBounce: false, starGain: 0, auraGain: 12,
                     rangeX: 130, rangeY: 120, offsetY: -95,
@@ -1450,6 +1471,115 @@
             }
         }
 
+        // ===== ガード・受身・緊急脱出（対人戦の土台）=====
+        // 攻撃側と逆方向（後ろ）を入力しているか。スティックの少しのブレは、直近2フレームの履歴で補う
+        holdingBack(attacker) {
+            const away = attacker.x < this.x ? 1 : -1;
+            const dx = (keys['RIGHT'] ? 1 : 0) - (keys['LEFT'] ? 1 : 0);
+            if (dx === away) return true;
+            if (!window.__dpadHeld && this.facing === (attacker.x > this.x ? 1 : -1)) {
+                const now = gameState.frameCount;
+                for (let k = this.dirHist.length - 1; k >= 0; k--) {
+                    const e = this.dirHist[k];
+                    if (now - e.end > 2) break;
+                    if (e.dir === 1 || e.dir === 4 || e.dir === 7) return true;
+                }
+            }
+            return false;
+        }
+
+        holdingDown() {
+            if (keys['DOWN']) return true;
+            if (!window.__dpadHeld) {
+                const now = gameState.frameCount;
+                for (let k = this.dirHist.length - 1; k >= 0; k--) {
+                    const e = this.dirHist[k];
+                    if (now - e.end > 2) break;
+                    if (e.dir === 1 || e.dir === 2 || e.dir === 3) return true;
+                }
+            }
+            return false;
+        }
+
+        // この攻撃をガードできるか。'stand' / 'crouch' / null（ガード不可）
+        //   立ちガード：上段・中段 ／ しゃがみガード：上段・下段 ／ 投げ・奥義・多段の固定ヒット等はガード不能
+        guardKind(attacker, atk) {
+            if (!this.isPlayer) return null;
+            if (!this.isGrounded()) return null;
+            if (!(this.state === 'IDLE' || this.state === 'WALK' || this.state === 'CROUCH' || this.state === 'GUARD')) return null;
+            if (atk.isThrow || atk.isSuper || atk.isFatal || atk.lockHit || atk.quiet || atk.unblockable) return null;
+            if (!this.holdingBack(attacker)) return null;
+            const crouch = this.holdingDown();
+            const low = !!atk.isLow;
+            const mid = !!(atk.isMid || atk.isAir);
+            if (low) return crouch ? 'crouch' : null;   // 下段はしゃがみガードだけ
+            if (mid) return crouch ? null : 'stand';    // 中段は立ちガードだけ
+            return crouch ? 'crouch' : 'stand';         // 上段はどちらでも
+        }
+
+        // 緊急脱出（バースト）：やられ中にブースト2本分（100）を消費。ゲージ無限モードは5秒のクールタイム制
+        tryBurst(opponent) {
+            if (this.hp <= 0 || gameState.koBannerTimer > 0) return false;
+            if (gameState.infiniteGauge) {
+                if (this.burstCd > 0) return false;
+                this.burstCd = 300;
+            } else {
+                if (this.boost < 100) return false;
+                this.boost -= 100;
+            }
+            this.state = 'BURST';
+            this.stateFrame = 0;
+            this.hitstunFrames = 0;
+            this.untechFrames = 0;
+            this.canWallBounce = false;
+            this.wallBounceCount = 0;
+            this.flyH = 0;
+            this.vx = 0;
+            this.vy = Math.min(this.vy, -3);
+            // 周囲に衝撃波：近くの相手を吹き飛ばし、バスケコンボを強制終了
+            const away = opponent.x >= this.x ? 1 : -1;
+            if (Math.abs(opponent.x - this.x) <= 240 && Math.abs(opponent.y - this.y) <= 280 && !opponent.isSekkatsuInvincible()) {
+                opponent.state = 'HITSTUN';
+                opponent.hitstunFrames = 28;
+                opponent.untechFrames = 0;
+                opponent.flyH = 0;
+                opponent.vx = away * 20;
+                opponent.vy = -9;
+                opponent.canWallBounce = true;
+                opponent.currentAttack = null;
+            }
+            opponent.comboCount = 0;
+            opponent.comboDamage = 0;
+            opponent.comboDecayTimer = 0;
+            playSound('super');
+            spawnEffect(this.x, this.y - 90, 'burst', this.facing);
+            spawnFloatingText(this.x, this.y - 200, 'BURST!', '#7dd3fc', 28);
+            gameState.hitstop = 6;
+            gameState.shakeTime = 8;
+            gameState.shakeIntensity = 7;
+            return true;
+        }
+
+        // 空中受身：受身不能時間が終わった後に攻撃ボタン。無敵のまま斜め後ろ上へ離脱し、相手のコンボは終了
+        doAirTech(opponent) {
+            const away = this.x >= opponent.x ? 1 : -1;
+            this.state = 'TECH';
+            this.stateFrame = 0;
+            this.hitstunFrames = 0;
+            this.untechFrames = 0;
+            this.canWallBounce = false;
+            this.wallBounceCount = 0;
+            this.flyH = 0;
+            this.vx = away * 7;
+            this.vy = -11;
+            opponent.comboCount = 0;
+            opponent.comboDamage = 0;
+            opponent.comboDecayTimer = 0;
+            playSound('boost');
+            spawnEffect(this.x, this.y - 90, 'boost_ring', away);
+            spawnFloatingText(this.x, this.y - 190, '空中受身', '#7dd3fc', 20);
+        }
+
         // ===== 入力履歴・コマンド入力（スティック／キーボード用）=====
         // 方向をテンキー表記（前=6／後ろ=4／上=8／下=2）で履歴に残す。十字キー使用中は記録しない（誤爆防止）
         recordDir(now) {
@@ -1577,6 +1707,8 @@
 
         // 刹活孔の出始め（カットイン後〜判定が終わるまで）は無敵。相手の攻撃と噛み合ってもこちらは被弾しない
         isSekkatsuInvincible() {
+            // 刹活孔の出始めのほか、空中受身・バースト・ガードキャンセルの無敵もここで判定する
+            if (this.state === 'BURST' || (this.state === 'TECH' && this.stateFrame < 18) || this.invFrames > 0) return true;
             return this.state === 'ATTACK' && !!this.currentAttack && !!this.currentAttack.isSekkatsu
                 && this.stateFrame < this.currentAttack.startup + this.currentAttack.active;
         }
@@ -1663,6 +1795,8 @@
 
         update(opponent) {
             if (this.sekkatsu > 0) this.sekkatsu--;
+            if (this.invFrames > 0) this.invFrames--;
+            if (this.burstCd > 0) this.burstCd--;
             if (this.hikoDebuff > 0) this.hikoDebuff--;
 
             // ゲージ無限モード時の自動回復
@@ -1711,6 +1845,16 @@
                 if (this.stateFrame > counterDur) {
                     this.state = this.isGrounded() ? 'IDLE' : 'JUMP';
                 }
+            } else if (this.state === 'GUARD') {
+                // ガード硬直：終わったら通常状態へ（しゃがみ入力が続いていればしゃがみ）
+                this.guardFrames--;
+                if (this.guardFrames <= 0) this.state = (this.guardCrouch && keys['DOWN']) ? 'CROUCH' : 'IDLE';
+            } else if (this.state === 'TECH') {
+                // 空中受身：出始めは無敵
+                if (this.stateFrame > 24) this.state = this.isGrounded() ? 'IDLE' : 'JUMP';
+            } else if (this.state === 'BURST') {
+                // 緊急脱出（バースト）：発動中は無敵
+                if (this.stateFrame > 22) this.state = this.isGrounded() ? 'IDLE' : 'JUMP';
             } else if (this.state === 'COUNTER_KICK') {
                 if (this.stateFrame > 16) {
                     this.state = this.isGrounded() ? 'IDLE' : 'JUMP';
@@ -1776,6 +1920,7 @@
                 }
             } else if (this.state === 'HITSTUN') {
                 this.hitstunFrames--;
+                if (this.untechFrames > 0) this.untechFrames--;
                 if (this.hitstunFrames <= 0 && this.isGrounded()) {
                     this.state = 'IDLE';
                     this.wallBounceCount = 0;
@@ -1887,6 +2032,25 @@
         handlePlayerInput(opponent) {
             const dirX = (keys['RIGHT'] ? 1 : 0) - (keys['LEFT'] ? 1 : 0);
             const dirY = (keys['DOWN'] ? 1 : 0) - (keys['UP'] ? 1 : 0);
+
+            // やられ中の切り返し：緊急脱出（バースト）／受身不能時間が終わった後の空中受身
+            if (this.state === 'HITSTUN') {
+                if (justPressed['BOOST'] && this.tryBurst(opponent)) return;
+                if (this.untechFrames <= 0 && !this.isGrounded() && this.hp > 0 && gameState.koBannerTimer <= 0
+                    && (justPressed['LIGHT'] || justPressed['HEAVY'] || justPressed['SPECIAL'])) {
+                    this.doAirTech(opponent);
+                }
+                return;
+            }
+
+            // ガード硬直中のブースト＝ガードキャンセル（ゲージ消費。前方へ高速移動し、出始めは無敵）
+            if (justPressed['BOOST'] && this.state === 'GUARD') {
+                if (this.triggerBoost(this.facing, 0)) {
+                    this.invFrames = 8;
+                    spawnFloatingText(this.x, this.y - 190, 'ガードキャンセル', '#7dd3fc', 20);
+                }
+                return;
+            }
 
             // ブーストキャンセル（やられ状態以外ならいつでも発動可能！）
             if (justPressed['BOOST'] && this.state !== 'HITSTUN') {
@@ -2175,11 +2339,37 @@
         }
     }
 
+    // ガード成立：削りダメージ（致死にならない）・ガード硬直・ノックバック・専用エフェクトとSE
+    function applyGuard(attacker, defender, atk, kind) {
+        const chip = Math.max(1, Math.floor((atk.damage || 0) * 0.06));
+        defender.hp = Math.max(1, defender.hp - chip);
+        defender.state = 'GUARD';
+        defender.stateFrame = 0;
+        defender.guardCrouch = kind === 'crouch';
+        defender.currentAttack = null;
+        defender.guardFrames = Math.max(8, Math.min(26, 8 + Math.round((atk.hitstun || 20) * 0.4)));
+        const away = attacker.x < defender.x ? 1 : -1;
+        defender.vx = away * Math.min(9, 3 + (atk.pushVx || 6) * 0.22);
+        if (attacker.isGrounded()) attacker.vx = -away * 3; // 攻撃側も少し押し戻される
+        gameState.hitstop = 3;
+        gameState.shakeTime = 3;
+        gameState.shakeIntensity = 2;
+        playSound('guard');
+        spawnEffect(defender.x - away * 34, defender.y - (kind === 'crouch' ? 60 : 100), 'guard', -away);
+    }
+
     // ヒット処理（当て身判定・ダメージ補正・バスケ重力・死兆星奪取）
     function applyHit(attacker, defender, atk) {
         // 防御側が当身中ならカウンター成立！（技の高さが合っている時だけ）
         if (defender.state === 'COUNTER_STANCE' && counterMatches(defender, atk)) {
             resolveCounter(attacker, defender);
+            return;
+        }
+
+        // ガード（自動）：後ろ入力中に上段・中段・下段の判定が合えばガード成立
+        const gk = defender.guardKind(attacker, atk);
+        if (gk) {
+            applyGuard(attacker, defender, atk, gk);
             return;
         }
 
@@ -2225,6 +2415,7 @@
         // やられ状態＆バスケ物理適用
         defender.state = 'HITSTUN';
         defender.hitstunFrames = atk.hitstun;
+        defender.untechFrames = Math.max(8, Math.round(34 - attacker.comboCount * 1.6)); // 受身不能時間：連続ヒットが多いほど短い
         defender.facing = attacker.x < defender.x ? -1 : 1;
 
         // すでに空中やられ中の相手に弱攻撃を当てた場合：大きく浮かせず、軽く叩き落とす／その場に留める
@@ -2410,6 +2601,12 @@
             ctx.translate(0, -85);
             ctx.rotate(-0.65 - Math.sin(gameState.frameCount * 0.4) * 0.15);
             ctx.translate(0, 85);
+        } else if (f.state === 'TECH') {
+            // 空中受身：体を傾けて離脱する（無敵中は少し薄く）
+            ctx.translate(0, -85);
+            ctx.rotate(-0.55);
+            ctx.translate(0, 85);
+            if (f.stateFrame < 18) ctx.globalAlpha = 0.65;
         } else if (f.state === 'DASH') {
             ctx.translate(0, -85);
             ctx.rotate(0.28);
@@ -2440,7 +2637,7 @@
             const hgp = (poseKey === 'HAGAN' && f.fatal) ? f.fatal : null;
             const hagCo = hgp ? (hgp.phase === 'recover' ? Math.round(62 * (1 - Math.min(1, hgp.timer / 20))) : 62) : 0; // あぐらで座る（立ち上がりは硬直中）
             const hgSeated = !!hgp && hgp.phase !== 'recover';
-            const co = frozen ? 0 : crouchOffset || nagiDip || counterDip || (danjinFollow ? 30 : 0) || hagCo || ((poseKey === 'LIGHT' || poseKey === 'CROUCH_HEAVY') ? 34 : 0);
+            const co = frozen ? 0 : crouchOffset || nagiDip || counterDip || (f.state === 'GUARD' && f.guardCrouch ? 34 : 0) || (danjinFollow ? 30 : 0) || hagCo || ((poseKey === 'LIGHT' || poseKey === 'CROUCH_HEAVY') ? 34 : 0);
             const wheelKick = f.state === 'COUNTER_KICK';
             const kickPose = wheelKick || (!!P && (P.kind === 'kickUp' || P.kind === 'kickDown'));
 
@@ -2461,7 +2658,7 @@
                     relP = (fr - su - ac) / Math.max(1, rc);
                 }
             }
-            const lean = poseKey === 'HAGAN' ? (hgp ? (hgp.phase === 'recover' ? 0.1 * (1 - Math.min(1, hgp.timer / 20)) : (hgp.phase === 'wind' ? 0.06 : 0.04)) : 0) : poseKey === 'SEKKATSU' ? (atkNow.isBuff ? -0.04 : ((strikeAge >= 0 || relP >= 0) ? 0.22 * Math.max(0, 1 - Math.max(0, relP) * 1.2) : -0.05)) : poseKey === 'SAIHA' ? -0.12 * (relP >= 0 ? Math.max(0, 1 - relP * 1.4) : 1) : poseKey === 'DANJIN' ? (f.danjinPassed ? 0.42 : 0.3) : P ? P.lean[0] * ext + P.lean[1] * wind : (f.state === 'COUNTER_STANCE' ? (f.counterType === 'AIR' ? 0 : -0.06) : (f.state === 'COUNTER_KICK' ? -0.15 : 0));
+            const lean = f.state === 'GUARD' ? -0.08 : poseKey === 'HAGAN' ? (hgp ? (hgp.phase === 'recover' ? 0.1 * (1 - Math.min(1, hgp.timer / 20)) : (hgp.phase === 'wind' ? 0.06 : 0.04)) : 0) : poseKey === 'SEKKATSU' ? (atkNow.isBuff ? -0.04 : ((strikeAge >= 0 || relP >= 0) ? 0.22 * Math.max(0, 1 - Math.max(0, relP) * 1.2) : -0.05)) : poseKey === 'SAIHA' ? -0.12 * (relP >= 0 ? Math.max(0, 1 - relP * 1.4) : 1) : poseKey === 'DANJIN' ? (f.danjinPassed ? 0.42 : 0.3) : P ? P.lean[0] * ext + P.lean[1] * wind : (f.state === 'COUNTER_STANCE' ? (f.counterType === 'AIR' ? 0 : -0.06) : (f.state === 'COUNTER_KICK' ? -0.15 : 0));
             const shiftX = P ? P.shift * ext : 0;
             const sy = -132 + co; // 肩の高さ
             if (poseKey === 'THROW' && relP >= 0 && f.throwDir * f.facing < 0) {
@@ -3109,6 +3306,10 @@
                 ctx.beginPath();
                 ctx.arc(31, sy - 80, 4 + Math.sin(t * 0.5) * 1.5, 0, Math.PI * 2);
                 ctx.fill();
+            } else if (f.state === 'GUARD') {
+                // ガード：両腕を顔の前で組んで受ける（しゃがみガードは低い姿勢）
+                drawArm([[8, sy + 2], [30, sy + 6], [40, sy - 24]]);
+                drawArm([[14, sy], [36, sy - 4], [46, sy - 30]]);
             } else if (P) {
                 // ---- 通常技・特殊技の専用ポーズ（動画の動きを参考）----
                 const restTip = [40, sy - 4];
@@ -3974,6 +4175,33 @@
                 ctx.strokeText('北斗', 0, 0);
                 ctx.fillStyle = '#ffffff';
                 ctx.fillText('北斗', 0, 0);
+            } else if (ef.type === 'guard') {
+                // ガード：攻撃側へ向いた青白い半円の盾と火花
+                const gr = 26 + progress * 20;
+                const base = ef.facing > 0 ? 0 : Math.PI;
+                ctx.strokeStyle = `rgba(186, 230, 253, ${1 - progress})`;
+                ctx.lineWidth = 6 * (1 - progress) + 2;
+                ctx.beginPath();
+                ctx.arc(ef.x, ef.y, gr, base - 1.2, base + 1.2);
+                ctx.stroke();
+                ctx.strokeStyle = `rgba(255, 255, 255, ${1 - progress})`;
+                ctx.lineWidth = 3;
+                for (let i = -2; i <= 2; i++) {
+                    const a = base + i * 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(ef.x + Math.cos(a) * gr, ef.y + Math.sin(a) * gr);
+                    ctx.lineTo(ef.x + Math.cos(a) * (gr + 14 + progress * 14), ef.y + Math.sin(a) * (gr + 14 + progress * 14));
+                    ctx.stroke();
+                }
+            } else if (ef.type === 'burst') {
+                // バースト：白〜シアンの衝撃波が大きく広がる
+                for (let i = 0; i < 2; i++) {
+                    ctx.strokeStyle = i === 0 ? `rgba(255, 255, 255, ${1 - progress})` : `rgba(103, 232, 249, ${1 - progress})`;
+                    ctx.lineWidth = (12 - i * 5) * (1 - progress) + 2;
+                    ctx.beginPath();
+                    ctx.arc(ef.x, ef.y, 30 + progress * (230 - i * 50), 0, Math.PI * 2);
+                    ctx.stroke();
+                }
             } else if (ef.type === 'boost_ring' || ef.type === 'shockwave') {
                 const radius = 20 + progress * 110;
                 ctx.strokeStyle = ef.type === 'boost_ring' ? `rgba(186, 230, 253, ${1 - progress})` : `rgba(56, 189, 248, ${1 - progress})`;
@@ -4417,6 +4645,13 @@
             ctx.closePath();
             ctx.fill();
         }
+
+        // バースト（緊急脱出）の準備状況
+        const burstReady = gameState.infiniteGauge ? p1.burstCd <= 0 : p1.boost >= 100;
+        ctx.font = '900 12px "Noto Sans JP", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = burstReady ? '#67e8f9' : '#71717a';
+        ctx.fillText(burstReady ? 'BURST READY' : (gameState.infiniteGauge ? 'BURST ' + Math.ceil(p1.burstCd / 60) + 's' : 'BURST'), 300, boostY + 42);
 
         // 3. 死兆星（北斗七星ゲージ：相手から星を奪い7つ光ると一撃必殺解禁）
         const starBaseX = 62;
